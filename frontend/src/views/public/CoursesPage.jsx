@@ -12,20 +12,24 @@ import {
   Sparkles
 } from 'lucide-react';
 import { courseService } from '../../services/courseService';
+import { publicAsset, ECC_MEDIA } from '../../utils/publicAsset';
 
 export const CoursesPage = () => {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const fallbackCourseImage = publicAsset(ECC_MEDIA.classroomLearning01.path);
 
   useEffect(() => {
     const fetchCourses = async () => {
       try {
         const data = await courseService.getCourses();
-        setCourses(data);
+        const list = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
+        setCourses(list);
       } catch (err) {
         console.error('Failed to load courses', err);
+        setCourses([]);
       } finally {
         setLoading(false);
       }
@@ -35,14 +39,21 @@ export const CoursesPage = () => {
 
   const categories = ['All', 'Young Learners (Ages 4-6)', 'Primary Starters (Ages 6-9)', 'General (Kids & Teens)', 'Upper Secondary & Academic', 'Exam Prep'];
 
-  const filteredCourses = courses.filter((course) => {
+  const courseList = Array.isArray(courses) ? courses : [];
+  const filteredCourses = courseList.filter((course) => {
+    if (!course) return false;
+    const name = course.name || '';
+    const nameKhmer = course.nameKhmer || course.name_khmer || '';
+    const desc = course.description || '';
+    const cat = course.category || '';
+
     const matchesSearch = 
-      course.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (course.nameKhmer && course.nameKhmer.includes(searchQuery)) ||
-      course.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      course.category.toLowerCase().includes(searchQuery.toLowerCase());
+      name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      nameKhmer.includes(searchQuery) ||
+      desc.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      cat.toLowerCase().includes(searchQuery.toLowerCase());
     
-    const matchesCategory = selectedCategory === 'All' || course.category === selectedCategory;
+    const matchesCategory = selectedCategory === 'All' || cat === selectedCategory;
 
     return matchesSearch && matchesCategory;
   });
@@ -58,7 +69,7 @@ export const CoursesPage = () => {
           Explore Our English Courses
         </h1>
         <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
-          From early childhood phonics to rigorous IELTS band preparation, find the ideal structured program with certified instructors and interactive learning.
+          Explore structured English programs tailored to different ages and proficiency levels, designed to build practical communication skills step by step.
         </p>
       </section>
 
@@ -111,7 +122,7 @@ export const CoursesPage = () => {
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="h-96 rounded-3xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
+              <div key={i} className="h-96 rounded-3xl bg-slate-200/70 dark:bg-slate-800/70" />
             ))}
           </div>
         ) : filteredCourses.length === 0 ? (
@@ -136,11 +147,17 @@ export const CoursesPage = () => {
                 className="group flex flex-col rounded-3xl bg-white dark:bg-[#111C32] border border-slate-200/90 dark:border-[#29364D] overflow-hidden hover:shadow-xl hover:border-indigo-500/40 transition-all duration-300"
               >
                 {/* Course Image */}
-                <div className="relative h-48 w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
                   <img 
-                    src={course.image} 
+                    src={course.image || fallbackCourseImage} 
                     alt={course.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = fallbackCourseImage;
+                    }}
+                    className="w-full h-full object-cover" 
                   />
                   <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
                     <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/95 dark:bg-slate-900/90 text-slate-800 dark:text-slate-200 backdrop-blur-sm shadow-sm">
@@ -232,21 +249,21 @@ export const CoursesPage = () => {
               Not sure which course fits your child?
             </h2>
             <p className="text-xs sm:text-sm text-indigo-200 leading-relaxed">
-              Book a free 20-minute English placement test at our campus or consult with our academic advisor online.
+              Submit an online enrollment inquiry or contact our academic office to discuss level placement and available class shifts.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Link 
               to="/enrollment"
-              className="px-6 py-3 rounded-2xl bg-white text-indigo-950 font-bold text-xs sm:text-sm hover:bg-indigo-50 shadow-md transition-all"
+              className="min-h-[44px] px-6 py-3 rounded-2xl bg-white text-indigo-950 font-bold text-xs sm:text-sm hover:bg-indigo-50 shadow-md inline-flex items-center justify-center transition-colors"
             >
-              Book Placement Assessment
+              Inquire Enrollment
             </Link>
             <Link 
               to="/contact"
-              className="px-5 py-3 rounded-2xl bg-indigo-700/60 hover:bg-indigo-700 border border-indigo-400/30 text-white font-semibold text-xs sm:text-sm transition-all"
+              className="min-h-[44px] px-5 py-3 rounded-2xl bg-indigo-700/60 hover:bg-indigo-700 border border-indigo-400/30 text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center transition-colors"
             >
-              Talk to Advisor
+              Contact ECC Office
             </Link>
           </div>
         </div>

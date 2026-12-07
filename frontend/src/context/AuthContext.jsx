@@ -1,14 +1,48 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authService } from '../services/authService';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => authService.getCurrentUser());
-  const [role, setRole] = useState(() => {
-    const current = authService.getCurrentUser();
-    return current?.role || localStorage.getItem('edumanage-role') || 'admin';
-  });
+  const [user, setUser] = useState(null);
+  const [role, setRole] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Initialize and verify session on application startup
+  useEffect(() => {
+    let isMounted = true;
+
+    const initAuth = async () => {
+      try {
+        const verifiedUser = await authService.getMe();
+        if (isMounted) {
+          if (verifiedUser) {
+            setUser(verifiedUser);
+            setRole(verifiedUser.role);
+          } else {
+            setUser(null);
+            setRole(null);
+          }
+        }
+      } catch (err) {
+        console.warn('Session restoration failed:', err);
+        if (isMounted) {
+          setUser(null);
+          setRole(null);
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    initAuth();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const isAuthenticated = Boolean(user && user.id);
 
@@ -33,10 +67,11 @@ export const AuthProvider = ({ children }) => {
     return res;
   };
 
-  const logout = () => {
-    authService.logout();
+  const logout = useCallback(async () => {
+    await authService.logout();
     setUser(null);
-  };
+    setRole(null);
+  }, []);
 
   return (
     <AuthContext.Provider
@@ -44,6 +79,7 @@ export const AuthProvider = ({ children }) => {
         user,
         role,
         isAuthenticated,
+        isLoading,
         login,
         demoLogin,
         register,
@@ -62,4 +98,3 @@ export const useAuth = () => {
   }
   return context;
 };
-

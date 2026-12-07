@@ -187,7 +187,19 @@
     "phone": "Student Phone",
     "email": "Email Address",
     "address": "Residential Address / Location",
-    "avatar_photo": "Student Photo"
+    "avatar_photo": "Student Photo",
+    "upload_photo": "Upload Student Photo",
+    "change_photo": "Change Photo",
+    "remove_photo": "Remove Photo",
+    "photo_ready": "Student photo selected",
+    "click_to_change": "Click to replace or drop a new photograph",
+    "photo_hint": "JPG, PNG, or WebP up to 5MB",
+    "drag_drop_photo": "Drag & drop image here or click to browse",
+    "uploading_photo": "Uploading photo to secure cloud...",
+    "photo_upload_success": "Photo saved successfully",
+    "photo_upload_failed": "Photo upload failed. Please try again.",
+    "auto_generated_id_badge": "Auto-generated",
+    "official_id_readonly": "Official Student ID (system-generated)"
   },
   "teachers": {
     "title": "Teachers & Staff",
@@ -397,6 +409,7 @@
     "mark_absent": "Absent",
     "mark_excused": "Excused",
     "mark_all_present": "Mark All Present",
+    "mark_all_absent": "Mark All Absent",
     "clear_all": "Clear Selection",
     "stat_total_students": "Total Enrolled",
     "stat_present": "Present",
@@ -532,10 +545,10 @@
     "oral_rating": "Oral & Speaking Proficiency",
     "criteria_breakdown": "Evaluation Criteria Breakdown (100 Marks)",
     "criteria_attendance": "1. Attendance (វត្តមាន)",
-    "criteria_daily": "2. Daily Observation (ការសង្កេតប្រចាំថ្ងៃ)",
-    "criteria_weekly": "3. Weekly Observation (ការសង្កេតប្រចាំសប្តាហ៍)",
-    "criteria_native": "4. Native Speaker Test (ការធ្វើតេស្តជាមួយបរទេស)",
-    "criteria_final": "5. Final Exam (ការប្រឡងបញ្ចប់)",
+    "criteria_daily": "2. Daily Conversation (ការសន្ទនាជាប្រចាំថ្ងៃ)",
+    "criteria_weekly": "3. Weekly Conversation (ការសន្ទនាជាប្រចាំសប្តាហ៍)",
+    "criteria_native": "4. Test with Foreign Teacher (ការធ្វើតេស្តជាមួយបរទេស)",
+    "criteria_final": "5. Final Exam (ប្រឡងបញ្ចប់)",
     "total_calculated_score": "Total Calculated Score",
     "final_grade": "Final Grade",
     "passed": "Passed (ជាប់)",
@@ -1006,5 +1019,111 @@
     "system_desc": "Automatically adapts to your device OS appearance",
     "switch_theme": "Switch Theme",
     "active": "Active"
+  },
+  "publicSite": {
+    "brand": {
+      "shortName": "ECC EduManage",
+      "englishName": "English for Communication Centre",
+      "khmerName": "មជ្ឈមណ្ឌលភាសាអង់គ្លេសសម្រាប់ការទំនាក់ទំនង",
+      "motto": "រៀនទីនេះ ចេះទីនេះ ទំនាក់ទំនងគ្រប់ទីកន្លែង",
+      "mottoEn": "Learn here, master here, communicate everywhere."
+    },
+    "nav": {
+      "home": "Home",
+      "courses": "Courses",
+      "pricing": "Tuition & Fees",
+      "teachers": "Teachers",
+      "about": "About ECC",
+      "contact": "Contact",
+      "signIn": "Sign In",
+      "enrollNow": "Enroll Now",
+      "adminPortal": "Admin Portal",
+      "parentPortal": "Parent Portal",
+      "studentPortal": "Student Portal"
+    },
+    "hero": {
+      "badge": "English for Communication Centre",
+      "headlineStart": "Unlock Confident",
+      "headlineAccent": "English",
+      "headlineEnd": "for Every Future",
+      "description": "Structured English programs focused on everyday speaking, reading, writing, and listening — helping Cambodian learners build lasting confidence in the classroom and beyond.",
+      "exploreCourses": "Explore Courses",
+      "inquireEnrollment": "Inquire Enrollment",
+      "pillar1Title": "Structured Levels",
+      "pillar1Desc": "Progressive classes by ability",
+      "pillar2Title": "Bilingual Guidance",
+      "pillar2Desc": "English & Khmer support",
+      "pillar3Title": "Tracked Progress",
+      "pillar3Desc": "Attendance & five-part scoring",
+      "cardCaption": "Active Classroom Learning",
+      "cardSubcaption": "Practical English communication every session"
+    },
+    "learning": {
+      "eyebrow": "Authentic Classroom Experience",
+      "title": "Real Learning. Real Progress.",
+      "khmerSubtitle": "ការសិក្សាពិតប្រាកដ វឌ្ឍនភាពពិតប្រាកដ",
+      "description": "Every lesson at English for Communication Centre centers on active practice — from guided notebook exercises and vocabulary building to daily conversation and regular assessments.",
+      "point1Title": "Consistent Daily Practice",
+      "point1Desc": "Students engage directly with writing exercises, guided reading, and classroom dialogue.",
+      "point2Title": "Clear Five-Category Evaluation",
+      "point2Desc": "Progress is measured across attendance, daily and weekly conversation, speaking tests, and final exams.",
+      "point3Title": "Connected Family & Student Portals",
+      "point3Desc": "Attendance records, homework, and score reports are transparently organized in ECC EduManage.",
+      "cta": "Explore Our Curriculum"
+    },
+    "courses": {
+      "eyebrow": "Academic Programs",
+      "title": "Popular English Courses",
+      "description": "Explore our structured English programs designed to build practical communication skills step by step.",
+      "viewAll": "View All Courses",
+      "viewDetails": "Details",
+      "enroll": "Enroll",
+      "empty": "Courses will appear here once published by our academic office."
+    },
+    "community": {
+      "eyebrow": "Community & Connections",
+      "title": "Building Meaningful Connections Through English",
+      "khmerSubtitle": "សហគមន៍ និងការតភ្ជាប់",
+      "description": "Language learning flourishes in a respectful, welcoming community. At ECC, students and community members come together to practice real-world communication, encourage one another, and share lasting educational experiences.",
+      "point1": "Respectful and encouraging atmosphere for learners of all backgrounds",
+      "point2": "Real communication opportunities that build poise and confidence",
+      "point3": "Shared commitment to continuous growth and lifelong learning",
+      "cta": "Learn More About ECC"
+    },
+    "team": {
+      "eyebrow": "Our Community",
+      "title": "Meet Our Community",
+      "khmerSubtitle": "ជួបជាមួយសហគមន៍របស់យើង",
+      "description": "Behind every lesson is a dedicated community supporting English communication and student growth.",
+      "groupCardTitle": "Together at ECC",
+      "groupCardDesc": "A shared spirit of encouragement, cooperation, and dedication to practical English education.",
+      "portraitCardTitle": "Dedicated to Communication",
+      "portraitCardSubtitle": "English for Communication Centre",
+      "portraitCardDesc": "Committed to helping students learn with clarity, discipline, and confidence — guided by our motto: Learn here, master here, communicate everywhere.",
+      "viewTeachers": "View Teaching Directory"
+    },
+    "cta": {
+      "title": "Ready to Start Your English Learning Journey?",
+      "description": "Submit an online enrollment inquiry or contact our academic office to learn about class schedules and placement.",
+      "applyNow": "Inquire Enrollment",
+      "viewPricing": "View Tuition & Fees"
+    },
+    "footer": {
+      "description": "English for Communication Centre (មជ្ឈមណ្ឌលភាសាអង់គ្លេសសម្រាប់ការទំនាក់ទំនង) — structured English education focused on real communication and measurable student progress.",
+      "programsHeading": "Quick Links",
+      "exploreHeading": "About & Support",
+      "admissionsHeading": "Admissions & Inquiries",
+      "admissionsDesc": "Interested in joining a class or learning more about schedules and placement? Reach out through our online forms.",
+      "submitInquiry": "Online Enrollment Inquiry",
+      "contactOffice": "Contact ECC Office",
+      "rights": "All rights reserved."
+    },
+    "alt": {
+      "classroom01": "Students and teacher in an English class at English for Communication Centre",
+      "classroom02": "Cambodian students writing and studying English at wooden desks",
+      "communityEvent": "Participants exchanging a formal handshake at a community gathering",
+      "teamGroup": "Group photograph of three community members standing together in formal attire",
+      "professionalPortrait": "Professional portrait of an ECC community member in a navy suit and blue tie"
+    }
   }
 }

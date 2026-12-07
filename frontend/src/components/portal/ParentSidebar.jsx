@@ -34,6 +34,7 @@ export const ParentSidebar = () => {
     currentUser,
     parentSelectedChildId,
     setParentChild,
+    userRole,
     switchRole,
     announcements = []
   } = useApp();

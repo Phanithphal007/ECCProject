@@ -93,7 +93,7 @@ CREATE TABLE IF NOT EXISTS `classes` (
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `students` (
   `id` VARCHAR(32) NOT NULL,
-  `student_id` VARCHAR(6) NULL COMMENT 'Official 6-digit numeric Student ID e.g. 201020',
+  `student_id` VARCHAR(20) NULL COMMENT 'Official Student ID (8-digit standard YYYYNNNN e.g. 20260747, or preserved legacy/historical)',
   `name` VARCHAR(120) NOT NULL,
   `khmer_name` VARCHAR(150) NULL,
   `gender` ENUM('Male', 'Female') NOT NULL,

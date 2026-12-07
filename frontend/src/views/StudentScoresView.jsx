@@ -38,7 +38,7 @@ import { getOfficialStudentId } from '../utils/studentId';
 import { exportElementToPdf } from '../services/pdfGenerator';
 import { scoreService, calculateScoreMetrics } from '../services/scoreService';
 import { remarkGeneratorService } from '../services/remarkGeneratorService';
-import { mockAssessmentPeriods, ASSESSMENT_PRESETS } from '../mock/scores';
+import { ASSESSMENT_PRESETS, DEFAULT_ASSESSMENT_TEMPLATE_ITEMS } from '../constants/scorePresets';
 import { formatGrade, formatStudentName, toKhmerDigits } from '../utils/formatters';
 
 export const StudentScoresView = () => {
@@ -48,82 +48,158 @@ export const StudentScoresView = () => {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const { students = [], classes = [], addToast } = useApp();
+  const { students = [], classes = [], addToast, updateStudentScore, refreshStudents } = useApp();
 
   const printAreaRef = useRef(null);
   const officialPdfExportRef = useRef(null);
 
-  // Class lookup
-  const currentClass = useMemo(() => {
-    if (!classId) return null;
-    return classes.find((c) => c.id === classId) || null;
-  }, [classes, classId]);
-
-  // Student lookup
+  // Student lookup (supports both canonical ID like STU-1026 and 6-digit studentId like 201026)
   const student = useMemo(() => {
-    return students.find((s) => s.id === studentId) || {
-      id: studentId || 'STU-1020',
-      name: 'Dara Sok',
-      khmerName: 'សុខ ដារា',
-      gender: 'Male',
-      grade: 'Grade 5',
-      className: currentClass?.name || 'ENG-G5-A (Junior Achievers)',
-      teacher: currentClass?.teacher || 'Teacher Sovannary Long',
-      guardianName: 'Sok Veasna (Father)',
-      guardianPhone: '+855 12 888 999',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+    if (!studentId) return null;
+    const found = students.find((s) => s.id === studentId || s.studentId === studentId || s.student_id === studentId || s.studentCode === studentId);
+    if (found) return found;
+    return {
+      id: studentId,
+      name: `Student (${studentId})`,
+      khmerName: '',
+      gender: 'N/A',
+      grade: 'N/A',
+      className: 'N/A',
+      teacher: 'N/A',
+      guardianName: 'N/A',
+      guardianPhone: 'N/A',
+      avatar: DEFAULT_STUDENT_AVATAR,
       status: 'Active'
     };
-  }, [students, studentId, currentClass]);
+  }, [students, studentId]);
+
+  // Class lookup (from searchParams or auto-detected from student's enrolled cohort)
+  const currentClass = useMemo(() => {
+    if (classId) {
+      return classes.find((c) => c.id === classId) || null;
+    }
+    if (student) {
+      const match = classes.find((c) =>
+        Array.isArray(c.enrolledStudentIds) &&
+        (c.enrolledStudentIds.includes(student.id) ||
+         c.enrolledStudentIds.includes(student.studentId) ||
+         c.enrolledStudentIds.includes(student.student_id) ||
+         c.enrolledStudentIds.includes(studentId))
+      );
+      if (match) return match;
+    }
+    return null;
+  }, [classes, classId, student, studentId]);
 
   // Assessment Periods state
-  const [periods, setPeriods] = useState(mockAssessmentPeriods);
-  const [selectedPeriodId, setSelectedPeriodId] = useState('T4-MID-2026');
+  const [periods, setPeriods] = useState([]);
+  const [selectedPeriodId, setSelectedPeriodId] = useState('');
+
+  // Fetch assessment periods from real backend
+  useEffect(() => {
+    let isMounted = true;
+    const fetchPeriods = async () => {
+      try {
+        const res = await scoreService.getAssessmentPeriods();
+        const periodList = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
+        if (isMounted && periodList.length > 0) {
+          setPeriods(periodList);
+          const current = periodList.find((p) => p.isCurrent) || periodList[0];
+          setSelectedPeriodId((prev) => prev || current?.id || '');
+        }
+      } catch (err) {
+        console.error('Failed to load assessment periods:', err);
+      }
+    };
+    fetchPeriods();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Active Score Record state
   const [currentScoreId, setCurrentScoreId] = useState(null);
   const [items, setItems] = useState([]);
   const [teacherRemarks, setTeacherRemarks] = useState('');
   const [teacherRemarksKhmer, setTeacherRemarksKhmer] = useState('');
+  const [remarkVariationOffset, setRemarkVariationOffset] = useState(0);
   const [dateRecorded, setDateRecorded] = useState(new Date().toISOString().split('T')[0]);
 
   // History state
   const [scoreHistory, setScoreHistory] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
 
   // Modals & UI states
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [isGeneratingTemplate, setIsGeneratingTemplate] = useState(false);
   const [customPresetName, setCustomPresetName] = useState('');
 
   // Fetch score record & history for selected student & class
   const loadStudentScores = async (periodId) => {
     setIsLoading(true);
+    setLoadError(null);
     try {
+      const activeClassId = classId || currentClass?.id || student.classId || '';
       // 1. Fetch scores for specific period and class
-      const response = await scoreService.getStudentScores(student.id, periodId, classId);
+      const response = await scoreService.getStudentScores(student.id, periodId, activeClassId);
+      if (response && response.success === false) {
+        throw new Error(response.error || 'Could not retrieve student assessment scores.');
+      }
       if (response && response.data) {
         const record = response.data;
         setCurrentScoreId(record.id);
-        setItems(Array.isArray(record.items) ? record.items.map((it) => ({ ...it })) : []);
+        const loadedItems = Array.isArray(record.items) && record.items.length > 0
+          ? record.items.map((it) => ({
+              ...it,
+              obtainedScore: it.obtainedScore !== null && it.obtainedScore !== undefined && it.obtainedScore !== ''
+                ? Number(it.obtainedScore)
+                : null
+            }))
+          : DEFAULT_ASSESSMENT_TEMPLATE_ITEMS.map((it, idx) => ({
+              id: `item-${Date.now()}-${idx}`,
+              name: it.name,
+              nameKhmer: it.nameKhmer,
+              maxScore: it.maxScore,
+              obtainedScore: null
+            }));
+        setItems(loadedItems);
         setTeacherRemarks(record.teacherRemarks || '');
         setTeacherRemarksKhmer(record.teacherRemarksKhmer || '');
+        setRemarkVariationOffset(0);
         setDateRecorded(record.dateRecorded || new Date().toISOString().split('T')[0]);
+      } else {
+        setItems(DEFAULT_ASSESSMENT_TEMPLATE_ITEMS.map((it, idx) => ({
+          id: `item-${Date.now()}-${idx}`,
+          name: it.name,
+          nameKhmer: it.nameKhmer,
+          maxScore: it.maxScore,
+          obtainedScore: null
+        })));
+        setTeacherRemarks('');
+        setTeacherRemarksKhmer('');
+        setRemarkVariationOffset(0);
       }
 
       // 2. Fetch history for this student & class
-      const historyRes = await scoreService.getStudentScoreHistory(student.id, classId);
-      if (historyRes && historyRes.data) {
-        setScoreHistory(historyRes.data);
+      const historyRes = await scoreService.getStudentScoreHistory(student.id, activeClassId);
+      if (historyRes && historyRes.success === false) {
+        throw new Error(historyRes.error || 'Could not retrieve score history.');
       }
+      const historyList = Array.isArray(historyRes?.data) ? historyRes.data : [];
+      setScoreHistory(historyList);
     } catch (err) {
       console.error('Failed to load student scores:', err);
+      const errMsg = err.message || 'Could not retrieve student assessment scores.';
+      setLoadError(errMsg);
+      setScoreHistory([]);
       addToast?.({
         type: 'error',
         title: 'Score Load Error',
-        message: err.message || 'Could not retrieve student assessment scores.'
+        message: errMsg
       });
     } finally {
       setIsLoading(false);
@@ -131,11 +207,73 @@ export const StudentScoresView = () => {
     }
   };
 
+  // Safe Admin-only action to generate or reset default 5-row template for existing student
+  const handleGenerateDefaultTemplate = async () => {
+    if (metrics.hasScoresEntered) {
+      addToast?.({
+        type: 'info',
+        title: 'Action Protected',
+        message: 'Historical evaluation records are preserved. This student already has saved assessment scores.'
+      });
+      return;
+    }
+
+    setIsGeneratingTemplate(true);
+    try {
+      const activeClassId = classId || currentClass?.id || student.classId || null;
+      const res = await scoreService.generateTemplate(
+        student.id,
+        activeClassId,
+        selectedPeriodId || null,
+        true
+      );
+      if (res && res.data) {
+        const record = res.data;
+        setCurrentScoreId(record.id);
+        const loadedItems = Array.isArray(record.items) && record.items.length > 0
+          ? record.items.map((it) => ({
+              ...it,
+              obtainedScore: it.obtainedScore !== null && it.obtainedScore !== undefined && it.obtainedScore !== ''
+                ? Number(it.obtainedScore)
+                : null
+            }))
+          : DEFAULT_ASSESSMENT_TEMPLATE_ITEMS.map((it, idx) => ({
+              id: `item-${Date.now()}-${idx}`,
+              name: it.name,
+              nameKhmer: it.nameKhmer,
+              maxScore: it.maxScore,
+              obtainedScore: null
+            }));
+        setItems(loadedItems);
+        setTeacherRemarks(record.teacherRemarks || '');
+        setTeacherRemarksKhmer(record.teacherRemarksKhmer || '');
+        setDateRecorded(record.dateRecorded || new Date().toISOString().split('T')[0]);
+        setHasChanges(false);
+        addToast?.({
+          type: 'success',
+          title: 'Template Generated',
+          message: 'Standard 5-row assessment breakdown (100 pts) prepared successfully.'
+        });
+      } else {
+        throw new Error(res?.error || 'Could not generate template.');
+      }
+    } catch (err) {
+      const errMsg = err.response?.data?.error || err.message || 'Could not generate assessment template.';
+      addToast?.({
+        type: 'warning',
+        title: 'Template Generation',
+        message: errMsg
+      });
+    } finally {
+      setIsGeneratingTemplate(false);
+    }
+  };
+
   useEffect(() => {
     if (student.id) {
       loadStudentScores(selectedPeriodId);
     }
-  }, [student.id, selectedPeriodId, classId]);
+  }, [student.id, selectedPeriodId, classId, currentClass?.id]);
 
   // Automatic Real-Time Calculations
   const metrics = useMemo(() => {
@@ -148,7 +286,8 @@ export const StudentScoresView = () => {
     items.forEach((item, idx) => {
       const err = [];
       const max = Number(item.maxScore);
-      const obt = Number(item.obtainedScore);
+      const isEntered = item.obtainedScore !== null && item.obtainedScore !== undefined && item.obtainedScore !== '';
+      const obt = isEntered ? Number(item.obtainedScore) : null;
 
       if (!item.name || !item.name.trim()) {
         err.push('Assessment name is required');
@@ -156,10 +295,10 @@ export const StudentScoresView = () => {
       if (isNaN(max) || max <= 0) {
         err.push('Max score must be > 0');
       }
-      if (isNaN(obt) || obt < 0) {
+      if (isEntered && (isNaN(obt) || obt < 0)) {
         err.push('Score cannot be negative');
       }
-      if (!isNaN(max) && !isNaN(obt) && obt > max) {
+      if (isEntered && !isNaN(max) && !isNaN(obt) && obt > max) {
         err.push(`Score (${obt}) exceeds max (${max})`);
       }
 
@@ -193,14 +332,14 @@ export const StudentScoresView = () => {
           name: preset.name,
           nameKhmer: preset.nameKhmer || '',
           maxScore: preset.maxScore || 20,
-          obtainedScore: 0
+          obtainedScore: null
         }
       : {
           id: newId,
           name: 'New Assessment',
           nameKhmer: 'ការវាយតម្លៃថ្មី',
           maxScore: 20,
-          obtainedScore: 0
+          obtainedScore: null
         };
 
     setItems((prev) => [...prev, newItem]);
@@ -243,17 +382,17 @@ export const StudentScoresView = () => {
 
     setIsSaving(true);
     try {
-      const periodObj = periods.find((p) => p.id === selectedPeriodId) || periods[0];
+      const periodObj = periods.find((p) => p.id === selectedPeriodId) || periods[0] || {};
       const payload = {
         studentId: student.id,
-        periodId: selectedPeriodId,
-        periodName: periodObj.name,
-        periodNameKhmer: periodObj.nameKhmer,
-        academicYear: periodObj.academicYear || '2026-2027',
-        classId: classId || student.classId || 'CLS-G1-ALP',
-        className: currentClass?.name || student.className || 'Grade 1 — Alphabet A',
-        course: currentClass?.subjectName || currentClass?.name || student.course || 'Primary English Program',
-        teacher: currentClass?.teacher || student.teacher || 'Teacher Sovannary Long',
+        periodId: selectedPeriodId || periodObj.id || 'T4-MID-2026',
+        periodName: periodObj.name || '',
+        periodNameKhmer: periodObj.nameKhmer || '',
+        academicYear: periodObj.academicYear || '',
+        classId: classId || student.classId || currentClass?.id || '',
+        className: currentClass?.name || student.className || '',
+        course: currentClass?.subjectName || currentClass?.name || student.course || '',
+        teacher: currentClass?.teacher || student.teacher || '',
         dateRecorded,
         items,
         teacherRemarks,
@@ -270,6 +409,18 @@ export const StudentScoresView = () => {
       if (response && response.data) {
         setCurrentScoreId(response.data.id);
         setHasChanges(false);
+
+        // Synchronize with AppContext student list immediately
+        if (updateStudentScore) {
+          updateStudentScore(student.id, {
+            ...response.data,
+            metrics
+          });
+        }
+        if (refreshStudents) {
+          refreshStudents().catch(() => {});
+        }
+
         addToast?.({
           type: 'success',
           title: 'Scores Saved Successfully',
@@ -278,9 +429,8 @@ export const StudentScoresView = () => {
 
         // Refresh score history
         const historyRes = await scoreService.getStudentScoreHistory(student.id, classId);
-        if (historyRes && historyRes.data) {
-          setScoreHistory(historyRes.data);
-        }
+        const updatedHistory = Array.isArray(historyRes?.data) ? historyRes.data : [];
+        setScoreHistory(updatedHistory);
       }
     } catch (err) {
       console.error('Failed to save scores:', err);
@@ -312,7 +462,12 @@ export const StudentScoresView = () => {
     }
   };
 
-  const activePeriod = periods.find((p) => p.id === selectedPeriodId) || periods[0];
+  const activePeriod = periods.find((p) => p.id === selectedPeriodId) || periods[0] || {
+    id: selectedPeriodId || '',
+    name: 'Assessment Period',
+    nameKhmer: '',
+    academicYear: ''
+  };
 
   const currentScoreRecord = {
     id: currentScoreId || `PREVIEW-${student.id}`,
@@ -321,10 +476,10 @@ export const StudentScoresView = () => {
     periodName: activePeriod.name,
     periodNameKhmer: activePeriod.nameKhmer,
     academicYear: activePeriod.academicYear,
-    classId: classId || student.classId || 'CLS-G1-ALP',
-    className: currentClass?.name || student.className || 'Grade 1 — Alphabet A',
-    course: currentClass?.subjectName || currentClass?.name || student.course || 'Primary English Program',
-    teacher: currentClass?.teacher || student.teacher || 'Teacher Sovannary Long',
+    classId: classId || student.classId || currentClass?.id || '',
+    className: currentClass?.name || student.className || 'N/A',
+    course: currentClass?.subjectName || currentClass?.name || student.course || 'N/A',
+    teacher: currentClass?.teacher || student.teacher || 'N/A',
     dateRecorded,
     items,
     metrics,
@@ -363,12 +518,23 @@ export const StudentScoresView = () => {
     }
   };
 
-  // Automatic Remark Generation Handlers (100% Local Rule-Based, No External AI Required)
+  // Automatic Remark Generation Handlers (500-Variation Bilingual Remark Bank)
   const handleAutoGenerateRemarks = () => {
+    if (!metrics.hasScoresEntered) {
+      addToast?.({
+        type: 'warning',
+        title: 'Scores Required',
+        message: 'Please enter obtained scores before generating teacher evaluation remarks.'
+      });
+      return;
+    }
+
     const generated = remarkGeneratorService.generateBothRemarks({
       student,
       items,
       metrics,
+      periodId: selectedPeriodId || '',
+      variationOffset: remarkVariationOffset,
       options: {
         leadTeacher: currentClass?.teacher || student?.teacher,
         course: currentClass?.subjectName || currentClass?.name || student?.course
@@ -377,50 +543,75 @@ export const StudentScoresView = () => {
 
     setTeacherRemarks(generated.english);
     setTeacherRemarksKhmer(generated.khmer);
+    setRemarkVariationOffset((prev) => prev + 1);
     setHasChanges(true);
 
-    addToast({
+    addToast?.({
       type: 'success',
       title: 'Remarks Auto-Generated',
-      message: `Generated custom English & Khmer remarks for ${student.name} based on assessment score analysis.`
+      message: `Generated bilingual remarks (${generated.variationId}, Grade ${generated.grade}) for ${student.name}. Click again for another variation.`
     });
   };
 
   const handleGenerateEnglishRemarkOnly = () => {
-    const en = remarkGeneratorService.generateEnglishRemarks({
+    if (!metrics.hasScoresEntered) {
+      addToast?.({
+        type: 'warning',
+        title: 'Scores Required',
+        message: 'Please enter obtained scores before generating teacher evaluation remarks.'
+      });
+      return;
+    }
+
+    const generated = remarkGeneratorService.generateBilingualRemarks({
       student,
       items,
       metrics,
+      periodId: selectedPeriodId || '',
+      variationOffset: remarkVariationOffset,
       options: {
         leadTeacher: currentClass?.teacher || student?.teacher,
         course: currentClass?.subjectName || currentClass?.name || student?.course
       }
     });
-    setTeacherRemarks(en);
+    setTeacherRemarks(generated.english);
+    setRemarkVariationOffset((prev) => prev + 1);
     setHasChanges(true);
-    addToast({
+    addToast?.({
       type: 'info',
       title: 'English Remarks Updated',
-      message: 'Generated professional English evaluation remarks.'
+      message: `Generated English evaluation remarks (${generated.variationId}, Grade ${generated.grade}).`
     });
   };
 
   const handleGenerateKhmerRemarkOnly = () => {
-    const km = remarkGeneratorService.generateKhmerRemarks({
+    if (!metrics.hasScoresEntered) {
+      addToast?.({
+        type: 'warning',
+        title: 'Scores Required',
+        message: 'Please enter obtained scores before generating teacher evaluation remarks.'
+      });
+      return;
+    }
+
+    const generated = remarkGeneratorService.generateBilingualRemarks({
       student,
       items,
       metrics,
+      periodId: selectedPeriodId || '',
+      variationOffset: remarkVariationOffset,
       options: {
         leadTeacher: currentClass?.teacher || student?.teacher,
         course: currentClass?.subjectName || currentClass?.name || student?.course
       }
     });
-    setTeacherRemarksKhmer(km);
+    setTeacherRemarksKhmer(generated.khmer);
+    setRemarkVariationOffset((prev) => prev + 1);
     setHasChanges(true);
-    addToast({
+    addToast?.({
       type: 'info',
       title: 'Khmer Remarks Updated',
-      message: 'បានបង្កើតមតិយោបល់គ្រូបង្រៀនជាភាសាខ្មែរស្របតាមពិន្ទុជាក់ស្តែង។'
+      message: `បានបង្កើតមតិយោបល់គ្រូបង្រៀនជាភាសាខ្មែរ (${generated.variationId}) ស្របតាមពិន្ទុជាក់ស្តែង។`
     });
   };
 
@@ -502,19 +693,19 @@ export const StudentScoresView = () => {
               </span>
               <span className="flex items-center gap-1">
                 <GraduationCap size={13} className="text-indigo-600 dark:text-indigo-400" />
-                <span>Class: <strong className="text-slate-800 dark:text-white">{currentClass?.name || student.className || 'Grade 1 — Alphabet A'}</strong></span>
+                <span>Class: <strong className="text-slate-800 dark:text-white">{currentClass?.name || student.className || 'N/A'}</strong></span>
               </span>
               <span className="flex items-center gap-1">
                 <BookOpen size={13} className="text-slate-400" />
-                <span>Course: <strong>{currentClass?.subjectName || currentClass?.name || student.course || 'Primary English'}</strong></span>
+                <span>Course: <strong>{currentClass?.subjectName || currentClass?.name || student.course || 'N/A'}</strong></span>
               </span>
               <span className="flex items-center gap-1">
                 <User size={13} className="text-slate-400" />
-                <span>Teacher: <strong>{currentClass?.teacher || student.teacher || 'Teacher Sovannary Long'}</strong></span>
+                <span>Teacher: <strong>{currentClass?.teacher || student.teacher || 'N/A'}</strong></span>
               </span>
               <span className="flex items-center gap-1">
                 <Phone size={13} className="text-slate-400" />
-                <span>Guardian: <strong>{student.guardianName || 'Parent'}</strong> ({student.guardianPhone || 'N/A'})</span>
+                <span>Guardian: <strong>{student.guardianName || 'N/A'}</strong> ({student.guardianPhone || 'N/A'})</span>
               </span>
             </div>
           </div>
@@ -548,10 +739,10 @@ export const StudentScoresView = () => {
               Total Obtained Score
             </span>
             <div className="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 tracking-tight font-heading">
-              {metrics.totalObtained}
+              {metrics.isComplete ? metrics.totalObtained : '—'}
             </div>
             <span className="text-[11px] font-semibold text-indigo-500 mt-0.5 block">
-              Earned by student
+              {metrics.isComplete ? 'Earned by student' : (metrics.hasAnyEntered ? `Partial: ${metrics.partialObtained} (Incomplete)` : 'Not Recorded')}
             </span>
           </div>
           <div className="w-12 h-12 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
@@ -566,10 +757,10 @@ export const StudentScoresView = () => {
               Overall Percentage
             </span>
             <div className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight font-heading">
-              {metrics.isValid ? `${metrics.percentage}%` : '0%'}
+              {metrics.isComplete ? `${metrics.percentage}%` : '—'}
             </div>
             <span className="text-[11px] font-medium text-slate-400 mt-0.5 block">
-              (Obtained / Max) × 100
+              {metrics.isComplete ? '(Total Obtained / 100) × 100' : (metrics.hasAnyEntered ? 'Incomplete' : 'Not Recorded')}
             </span>
           </div>
           <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
@@ -581,18 +772,19 @@ export const StudentScoresView = () => {
         <div className="p-4 rounded-2xl bg-white dark:bg-[#111C32] border border-slate-200/90 dark:border-[#29364D] shadow-xs flex items-center justify-between">
           <div>
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block mb-1">
-              Final Grade
+              Overall Final Grade
             </span>
             <div className="flex items-center gap-2">
-              <span className={`inline-flex items-center justify-center w-9 h-9 rounded-xl font-black text-xl shadow-sm ${getGradeBadgeStyle(metrics.grade)}`}>
-                {metrics.grade}
+              <span className={`inline-flex items-center justify-center w-9 h-9 rounded-xl font-black text-xl shadow-sm ${getGradeBadgeStyle(metrics.isComplete ? metrics.grade : '-')}`}>
+                {metrics.isComplete ? metrics.grade : '—'}
               </span>
               <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                {metrics.grade === 'A' ? 'Excellent (90-100%)' :
+                {!metrics.isComplete ? (metrics.hasAnyEntered ? 'Incomplete (Enter all scores)' : 'Not Recorded') :
+                 metrics.grade === 'A' ? 'Excellent (90-100%)' :
                  metrics.grade === 'B' ? 'Good (80-89%)' :
                  metrics.grade === 'C' ? 'Satisfactory (70-79%)' :
                  metrics.grade === 'D' ? 'Needs Work (60-69%)' :
-                 metrics.grade === 'F' ? 'Failing (<60%)' : 'No Data'}
+                 metrics.grade === 'F' ? 'Failing (<60%)' : 'Not Recorded'}
               </span>
             </div>
           </div>
@@ -617,8 +809,18 @@ export const StudentScoresView = () => {
 
           {/* Quick Presets Dropdown */}
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs text-slate-400 font-semibold hidden sm:inline">Add Preset:</span>
-            {ASSESSMENT_PRESETS.slice(0, 4).map((preset) => (
+            <button
+              type="button"
+              onClick={handleGenerateDefaultTemplate}
+              disabled={isGeneratingTemplate || metrics.hasScoresEntered}
+              className="px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-900/50 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              title={metrics.hasScoresEntered ? "Historical evaluation scores are protected and preserved." : "Generate standard 5-row default template (100 pts)"}
+            >
+              <Sparkles size={13} className="text-indigo-600 dark:text-indigo-400" />
+              <span>{isGeneratingTemplate ? 'Generating...' : 'Default Template (100 pts)'}</span>
+            </button>
+            <span className="text-xs text-slate-400 font-semibold hidden sm:inline">Presets:</span>
+            {ASSESSMENT_PRESETS.slice(0, 3).map((preset) => (
               <button
                 key={preset.name}
                 type="button"
@@ -647,18 +849,19 @@ export const StudentScoresView = () => {
               <thead className="bg-slate-50/80 dark:bg-[#1E293B]/80 border-b border-slate-200 dark:border-[#29364D] text-slate-600 dark:text-slate-400 font-semibold uppercase text-[11px]">
                 <tr>
                   <th className="py-3 px-3 text-center w-12">No.</th>
-                  <th className="py-3 px-4 min-w-[220px]">Assessment Name</th>
+                  <th className="py-3 px-4 min-w-[200px]">Assessment Name</th>
                   <th className="py-3 px-3 min-w-[130px]">Khmer Name</th>
-                  <th className="py-3 px-3 text-center w-36">Maximum Score</th>
-                  <th className="py-3 px-3 text-center w-36">Obtained Score</th>
-                  <th className="py-3 px-3 text-center w-24">Grade</th>
+                  <th className="py-3 px-3 text-center w-32">Maximum Score</th>
+                  <th className="py-3 px-3 text-center w-32">Obtained Score</th>
+                  <th className="py-3 px-3 text-center w-28">Percentage</th>
+                  <th className="py-3 px-3 text-center w-28">Individual Grade</th>
                   <th className="py-3 px-3 text-right w-16">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-[#1E293B]">
                 {items.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-8 text-center text-slate-400">
+                    <td colSpan={8} className="py-8 text-center text-slate-400">
                       No assessment items. Click "+ Custom Row" or a preset to add one.
                     </td>
                   </tr>
@@ -667,13 +870,17 @@ export const StudentScoresView = () => {
                     const rowKey = item.id || idx;
                     const errors = rowErrors[rowKey] || [];
                     const maxVal = Number(item.maxScore) || 0;
-                    const obtVal = Number(item.obtainedScore) || 0;
-                    const itemRatio = maxVal > 0 ? (obtVal / maxVal) * 100 : 0;
-                    let itemGrade = 'F';
-                    if (itemRatio >= 90) itemGrade = 'A';
-                    else if (itemRatio >= 80) itemGrade = 'B';
-                    else if (itemRatio >= 70) itemGrade = 'C';
-                    else if (itemRatio >= 60) itemGrade = 'D';
+                    const isEntered = item.obtainedScore !== null && item.obtainedScore !== undefined && item.obtainedScore !== '';
+                    const obtVal = isEntered ? Number(item.obtainedScore) : null;
+                    const itemRatio = (isEntered && maxVal > 0) ? (obtVal / maxVal) * 100 : 0;
+                    let itemGrade = '—';
+                    if (isEntered) {
+                      if (itemRatio >= 90) itemGrade = 'A';
+                      else if (itemRatio >= 80) itemGrade = 'B';
+                      else if (itemRatio >= 70) itemGrade = 'C';
+                      else if (itemRatio >= 60) itemGrade = 'D';
+                      else itemGrade = 'F';
+                    }
 
                     return (
                       <tr
@@ -734,8 +941,9 @@ export const StudentScoresView = () => {
                             min="0"
                             max={item.maxScore}
                             step="0.5"
-                            value={item.obtainedScore}
-                            onChange={(e) => handleItemChange(idx, 'obtainedScore', e.target.value === '' ? '' : Number(e.target.value))}
+                            value={item.obtainedScore ?? ''}
+                            onChange={(e) => handleItemChange(idx, 'obtainedScore', e.target.value === '' ? null : Number(e.target.value))}
+                            placeholder="—"
                             className={`w-24 px-2 py-1.5 rounded-lg border text-center font-bold font-mono text-xs focus:ring-2 focus:ring-indigo-500/20 ${
                               errors.some((e) => e.includes('Score') || e.includes('negative'))
                                 ? 'border-rose-400 bg-rose-50 text-rose-700'
@@ -749,11 +957,28 @@ export const StudentScoresView = () => {
                           )}
                         </td>
 
-                        {/* Grade Badge */}
+                        {/* Individual Percentage */}
+                        <td className="py-3 px-3 text-center font-mono font-bold text-xs">
+                          {isEntered ? (
+                            <span className="text-slate-800 dark:text-slate-200">
+                              {itemRatio.toFixed(1)}%
+                            </span>
+                          ) : (
+                            <span className="text-slate-400 font-normal">Not Recorded</span>
+                          )}
+                        </td>
+
+                        {/* Individual Grade Badge */}
                         <td className="py-3 px-3 text-center">
-                          <span className={`inline-flex items-center justify-center w-7 h-7 rounded-lg font-bold text-xs shadow-2xs ${getGradeBadgeStyle(itemGrade)}`}>
-                            {itemGrade}
-                          </span>
+                          {isEntered ? (
+                            <span className={`inline-flex items-center justify-center w-7 h-7 rounded-lg font-bold text-xs shadow-2xs ${getGradeBadgeStyle(itemGrade)}`}>
+                              {itemGrade}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center justify-center px-2 py-0.5 rounded text-[11px] font-semibold text-slate-400 bg-slate-100 dark:bg-[#1E293B]">
+                              —
+                            </span>
+                          )}
                         </td>
 
                         {/* Row Delete Action */}
@@ -778,18 +1003,27 @@ export const StudentScoresView = () => {
               <tfoot className="bg-slate-50/90 dark:bg-[#1E293B]/90 border-t-2 border-slate-200 dark:border-[#29364D] font-bold text-xs text-slate-900 dark:text-white">
                 <tr>
                   <td colSpan={3} className="py-3 px-4 text-right uppercase tracking-wider text-[11px] text-slate-600 dark:text-slate-300">
-                    Calculated Totals:
+                    Calculated Overall Totals:
                   </td>
                   <td className="py-3 px-3 text-center font-mono font-extrabold text-slate-900 dark:text-white text-sm">
                     {metrics.totalMax}
                   </td>
                   <td className="py-3 px-3 text-center font-mono font-extrabold text-indigo-600 dark:text-indigo-400 text-sm">
-                    {metrics.totalObtained}
+                    {metrics.isComplete ? metrics.totalObtained : (metrics.hasAnyEntered ? `Part: ${metrics.partialObtained}` : '—')}
+                  </td>
+                  <td className="py-3 px-3 text-center font-mono font-extrabold text-slate-900 dark:text-white text-sm">
+                    {metrics.isComplete ? `${metrics.percentage}%` : '—'}
                   </td>
                   <td className="py-3 px-3 text-center">
-                    <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded-md font-bold text-xs ${getGradeBadgeStyle(metrics.grade)}`}>
-                      {metrics.grade} ({metrics.isValid ? `${metrics.percentage}%` : '0%'})
-                    </span>
+                    {metrics.isComplete ? (
+                      <span className={`inline-flex items-center justify-center px-2.5 py-1 rounded-lg font-black text-xs shadow-sm ${getGradeBadgeStyle(metrics.grade)}`}>
+                        {metrics.grade} ({metrics.percentage}%)
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center justify-center px-2 py-1 rounded-md font-bold text-xs bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
+                        {metrics.hasAnyEntered ? 'Incomplete' : 'Not Recorded'}
+                      </span>
+                    )}
                   </td>
                   <td></td>
                 </tr>
@@ -812,10 +1046,19 @@ export const StudentScoresView = () => {
             <button
               type="button"
               onClick={handleAutoGenerateRemarks}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800 text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-              title="Automatically generate customized English & Khmer remarks based on student scores"
+              disabled={!metrics.hasScoresEntered}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold shadow-xs transition-colors ${
+                metrics.hasScoresEntered
+                  ? 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-800 cursor-pointer'
+                  : 'bg-slate-100 text-slate-400 dark:bg-[#1E293B] dark:text-slate-500 border-slate-200 dark:border-[#29364D] cursor-not-allowed opacity-60'
+              }`}
+              title={
+                metrics.hasScoresEntered
+                  ? 'Automatically generate customized English & Khmer remarks based on student scores'
+                  : 'Please enter assessment scores before generating remarks'
+              }
             >
-              <Sparkles size={13} className="text-indigo-600 dark:text-indigo-400" />
+              <Sparkles size={13} className={metrics.hasScoresEntered ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400'} />
               <span>Auto-Generate Remarks (English & ខ្មែរ)</span>
             </button>
           </div>
@@ -829,7 +1072,13 @@ export const StudentScoresView = () => {
                 <button
                   type="button"
                   onClick={handleGenerateEnglishRemarkOnly}
-                  className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 flex items-center gap-1 cursor-pointer transition-colors"
+                  disabled={!metrics.hasScoresEntered}
+                  className={`text-[11px] font-semibold flex items-center gap-1 transition-colors ${
+                    metrics.hasScoresEntered
+                      ? 'text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 cursor-pointer'
+                      : 'text-slate-400 dark:text-slate-600 cursor-not-allowed opacity-50'
+                  }`}
+                  title={metrics.hasScoresEntered ? 'Generate English remarks' : 'Enter scores first'}
                 >
                   <Sparkles size={11} />
                   <span>Generate English</span>
@@ -855,7 +1104,13 @@ export const StudentScoresView = () => {
                 <button
                   type="button"
                   onClick={handleGenerateKhmerRemarkOnly}
-                  className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 flex items-center gap-1 font-siemreap cursor-pointer transition-colors"
+                  disabled={!metrics.hasScoresEntered}
+                  className={`text-[11px] font-semibold flex items-center gap-1 font-siemreap transition-colors ${
+                    metrics.hasScoresEntered
+                      ? 'text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 cursor-pointer'
+                      : 'text-slate-400 dark:text-slate-600 cursor-not-allowed opacity-50'
+                  }`}
+                  title={metrics.hasScoresEntered ? 'បង្កើតមតិខ្មែរ' : 'បញ្ចូលពិន្ទុជាមុនសិន'}
                 >
                   <Sparkles size={11} />
                   <span>បង្កើតមតិខ្មែរ</span>
@@ -931,7 +1186,17 @@ export const StudentScoresView = () => {
           </div>
         </div>
 
-        {scoreHistory.length === 0 ? (
+        {isLoading ? (
+          <div className="flex items-center justify-center py-8 gap-2 text-xs text-slate-500">
+            <Loader2 size={16} className="animate-spin text-indigo-600 dark:text-indigo-400" />
+            <span>Loading assessment records...</span>
+          </div>
+        ) : loadError ? (
+          <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 flex items-center gap-3 text-rose-700 dark:text-rose-300 text-xs">
+            <AlertCircle size={18} className="shrink-0" />
+            <span>{loadError}</span>
+          </div>
+        ) : (!Array.isArray(scoreHistory) || scoreHistory.length === 0) ? (
           <p className="text-xs text-slate-400 italic py-4 text-center">
             No previous score records found for this student.
           </p>
@@ -1069,12 +1334,12 @@ export const StudentScoresView = () => {
           courseLevel={currentScoreRecord.course || currentClass?.subjectName || "សន្ទនាសម្រាប់បឋមទូទៅ"}
           termName={currentScoreRecord.periodNameKhmer || "វគ្គ/ខែ បញ្ចប់វគ្គសិក្សា"}
           reportDate={dateRecorded}
-          evaluationData={currentScoreRecord.items && currentScoreRecord.items.length > 0 ? currentScoreRecord.items.map((it, idx) => ({
+          evaluationData={Array.isArray(currentScoreRecord?.items) && currentScoreRecord.items.length > 0 ? currentScoreRecord.items.map((it, idx) => ({
             no: it.noKhmer || ['១','២','៣','៤','៥','៦','៧','៨','៩','១០'][idx] || String(idx + 1),
             name: it.nameKhmer || it.name || it.categoryKhmer || it.category,
             max: Number(it.maxScore) || 0,
-            score: Number(it.obtainedScore) || 0,
-            grade: it.grade || 'A'
+            score: (it.obtainedScore !== null && it.obtainedScore !== undefined && it.obtainedScore !== '') ? Number(it.obtainedScore) : null,
+            grade: it.grade || null
           })) : undefined}
           teacherComments={teacherRemarksKhmer ? teacherRemarksKhmer.split('\n').filter(Boolean) : undefined}
           foreignTeacherComments={teacherRemarks ? teacherRemarks.split('\n').filter(Boolean) : undefined}

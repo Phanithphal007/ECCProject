@@ -9,11 +9,12 @@ import { PaymentService, StudentService } from '../services/api';
 
 export const FinancialsView = () => {
   const { t } = useTranslation();
-  const { addToast } = useApp();
+  const { addToast, refreshStudents, setInvoices } = useApp();
   const [payments, setPayments] = useState([]);
-  const [summary, setSummary] = useState({ totalCollected: 0, totalOutstanding: 0, collectionRate: 0, paidCount: 0, partialCount: 0, unpaidCount: 0 });
+  const [summary, setSummary] = useState({ totalCollected: 0, totalOutstanding: 0, collectionRate: 0, paidCount: 0, partialCount: 0, unpaidCount: 0, tuitionTier: '$100.00 / Term' });
   const [statusFilter, setStatusFilter] = useState('All');
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState(null);
 
   // Record Payment Modal State
   const [isRecordModalOpen, setIsRecordModalOpen] = useState(false);
@@ -28,13 +29,17 @@ export const FinancialsView = () => {
   const fetchFinancials = async () => {
     try {
       setLoading(true);
+      setErrorMsg(null);
       const [payRes, sumRes, stuRes] = await Promise.all([
-        PaymentService.getAll().catch(() => ({ data: [] })),
-        PaymentService.getSummary().catch(() => ({ data: null })),
-        StudentService.getAll().catch(() => ({ data: [] }))
+        PaymentService.getAll(),
+        PaymentService.getSummary(),
+        StudentService.getAll()
       ]);
 
-      if (payRes?.data) setPayments(payRes.data);
+      if (payRes?.data) {
+        setPayments(payRes.data);
+        if (typeof setInvoices === 'function') setInvoices(payRes.data);
+      }
       if (sumRes?.data) setSummary(sumRes.data);
       if (stuRes?.data) {
         setStudentsList(stuRes.data);
@@ -44,6 +49,7 @@ export const FinancialsView = () => {
       }
     } catch (err) {
       console.warn('Error fetching financial records:', err);
+      setErrorMsg(err?.response?.data?.error || err?.message || 'Unable to load financial records.');
     } finally {
       setLoading(false);
     }
@@ -90,6 +96,7 @@ export const FinancialsView = () => {
         setIsRecordModalOpen(false);
         setRecordNote('');
         fetchFinancials();
+        if (typeof refreshStudents === 'function') refreshStudents();
       }
     } catch (err) {
       addToast({ type: 'error', title: 'Failed to Record Payment', message: err?.response?.data?.error || err.message });
@@ -118,6 +125,13 @@ export const FinancialsView = () => {
         </button>
       </PageHeader>
 
+      {errorMsg && (
+        <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 flex items-center justify-between gap-3 text-xs text-rose-800 dark:text-rose-200">
+          <span><strong>Financial Sync Error:</strong> {errorMsg}</span>
+          <button onClick={fetchFinancials} className="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-semibold cursor-pointer">Retry</button>
+        </div>
+      )}
+
       {/* Overview Cards (Real Database Data) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#111C32] border border-slate-200/90 dark:border-[#29364D] shadow-xs">
@@ -136,7 +150,7 @@ export const FinancialsView = () => {
 
         <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#111C32] border border-slate-200/90 dark:border-[#29364D] shadow-xs">
           <span className="text-xs font-semibold text-slate-500 dark:text-[#94A3B8] uppercase tracking-wider">{t('classes.level', 'Tuition Tier')}</span>
-          <p className="text-2xl font-bold text-slate-900 dark:text-[#F8FAFC] mt-1">$100.00 / Term</p>
+          <p className="text-2xl font-bold text-slate-900 dark:text-[#F8FAFC] mt-1">{summary.tuitionTier || '$100.00 / Term'}</p>
           <span className="text-xs text-slate-400 font-medium mt-1 block">Grade 1 – 12 English</span>
         </div>
       </div>

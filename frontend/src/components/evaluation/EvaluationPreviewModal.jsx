@@ -15,6 +15,7 @@ import { EccOfficialPdfTemplate } from './EccOfficialPdfTemplate';
 import { exportStudentEvaluationPdf, printEvaluationReport } from '../../services/pdfGenerator';
 import { useApp } from '../../context/useApp';
 import { getOfficialStudentId } from '../../utils/studentId';
+import { parseRemarksToLines } from '../../services/remarkGeneratorService';
 
 export const EvaluationPreviewModal = ({
   isOpen,
@@ -24,6 +25,9 @@ export const EvaluationPreviewModal = ({
   courseLevel = "សន្ទនាសម្រាប់បឋមទូទៅ",
   termName = "វគ្គទី ៤ បញ្ចប់វគ្គសិក្សា",
   reportDate = "07/09/2026",
+  evaluationData = null,
+  teacherComments = null,
+  foreignTeacherComments = null,
   leadTeacher = "Teacher Sophea",
   foreignTeacher = ""
 }) => {
@@ -41,20 +45,43 @@ export const EvaluationPreviewModal = ({
   const [customTerm, setCustomTerm] = useState(termName);
   const [customDate, setCustomDate] = useState(reportDate);
 
-  const [khComments, setKhComments] = useState([
+  const defaultKhmerFallback = [
     "-ជាសិស្សសកម្មក្នុងការសិក្សា",
     "-ជាសិស្សមានភាពអត់ធ្មត់លើការសិក្សា",
     "-ជាសិស្សមានការតាំងចិត្តខ្ពស់លើការសិក្សា"
-  ]);
+  ];
 
   const prefixTitle = (student?.gender === 'Female' || student?.gender === 'ស្រី') ? 'Miss' : 'Mr.';
   const studentEngName = (student?.name || 'KOSAL SOKPISAL').toUpperCase();
+  const isFemale = student?.gender === 'Female' || student?.gender === 'ស្រី';
+  const subjPronoun = isFemale ? 'She' : 'He';
+  const possPronoun = isFemale ? 'her' : 'his';
+  const lowerPronoun = isFemale ? 'she' : 'he';
 
-  const [enComments, setEnComments] = useState([
+  const defaultEnglishFallback = [
     `1. ${prefixTitle} ${studentEngName} demonstrates a positive attitude toward learning English.`,
-    `2. He is encouraged to improve his speaking confidence, vocabulary, pronunciation, through regular practice with ${leadTeacher || 'Teacher Veasna'}.`,
-    "3. With consistent effort and dedication, he can achieve greater progress in English communication."
-  ]);
+    `2. ${subjPronoun} is encouraged to improve ${possPronoun} speaking confidence, vocabulary, pronunciation, through regular practice with ${leadTeacher || 'Teacher Veasna'}.`,
+    `3. With consistent effort and dedication, ${lowerPronoun} can achieve greater progress in English communication.`
+  ];
+
+  const resolvedSavedKhmer = parseRemarksToLines(
+    teacherComments ?? student?.teacherComments ?? student?.teacherRemarksKhmer,
+    defaultKhmerFallback
+  );
+  const resolvedSavedEnglish = parseRemarksToLines(
+    foreignTeacherComments ?? student?.foreignTeacherComments ?? student?.teacherRemarks,
+    defaultEnglishFallback
+  );
+
+  // Track user-edited overrides keyed by student id so opening/switching students always reflects exact saved remarks
+  const [khOverride, setKhOverride] = useState({ studentId: null, lines: null });
+  const [enOverride, setEnOverride] = useState({ studentId: null, lines: null });
+
+  const khComments = khOverride.studentId === student?.id && khOverride.lines ? khOverride.lines : resolvedSavedKhmer;
+  const enComments = enOverride.studentId === student?.id && enOverride.lines ? enOverride.lines : resolvedSavedEnglish;
+
+  const setKhComments = (lines) => setKhOverride({ studentId: student?.id, lines });
+  const setEnComments = (lines) => setEnOverride({ studentId: student?.id, lines });
 
   if (!isOpen || !student) return null;
 
@@ -294,6 +321,7 @@ export const EvaluationPreviewModal = ({
                   courseLevel={customCourse}
                   termName={customTerm}
                   reportDate={customDate}
+                  evaluationData={evaluationData || student?.evaluationData}
                   teacherComments={khComments}
                   foreignTeacherComments={enComments}
                   leadTeacher={leadTeacher}
@@ -322,6 +350,7 @@ export const EvaluationPreviewModal = ({
               courseLevel={customCourse}
               termName={customTerm}
               reportDate={customDate}
+              evaluationData={evaluationData || student?.evaluationData}
               teacherComments={khComments}
               foreignTeacherComments={enComments}
               leadTeacher={leadTeacher}

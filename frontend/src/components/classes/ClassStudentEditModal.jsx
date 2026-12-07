@@ -6,11 +6,11 @@ import {
   Edit2,
   AlertCircle,
   Save,
-  Camera,
   Users
 } from 'lucide-react';
 import { useApp } from '../../context/useApp';
-import StudentAvatarPicker from '../StudentAvatarPicker';
+import StudentProfilePhotoUpload from '../StudentProfilePhotoUpload';
+import { getOfficialStudentId } from '../../utils/studentId';
 
 const parseNames = (student) => {
   let first = '';
@@ -67,9 +67,7 @@ const ClassStudentEditModalContent = ({ student, onClose }) => {
   const [academicRemarks, setAcademicRemarks] = useState(student?.academicRemarks || student?.notes || '');
   const [status, setStatus] = useState(student?.status || 'Active');
   const [paymentStatus, setPaymentStatus] = useState(student?.paymentStatus || student?.tuitionStatus || 'Unpaid');
-  const [avatar, setAvatar] = useState(student?.avatar || '');
-  const [customAvatar, setCustomAvatar] = useState(student?.avatar || '');
-  const [showCustomAvatarInput, setShowCustomAvatarInput] = useState(false);
+  const [avatar, setAvatar] = useState(student?.avatar || null);
 
   const [errors, setErrors] = useState({});
 
@@ -109,7 +107,7 @@ const ClassStudentEditModalContent = ({ student, onClose }) => {
       status,
       tuitionStatus: paymentStatus,
       paymentStatus: paymentStatus,
-      avatar: showCustomAvatarInput && customAvatar.trim() ? customAvatar.trim() : (avatar && avatar.trim() ? avatar.trim() : null)
+      avatar: (avatar && typeof avatar === 'string' && avatar.trim()) ? avatar.trim() : null
     };
 
     updateStudent(student.id, updatedData);
@@ -146,7 +144,7 @@ const ClassStudentEditModalContent = ({ student, onClose }) => {
                 {t('classes.edit_student_modal_title', 'Update Student Information')}
               </h3>
               <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
-                {t('classes.edit_student_modal_sub', 'Modify profile, contact information, and enrollment status for')} <strong className="text-indigo-600 dark:text-indigo-400">{student.name}</strong> ({student.id}).
+                {t('classes.edit_student_modal_sub', 'Modify profile, contact information, and enrollment status for')} <strong className="text-indigo-600 dark:text-indigo-400">{student.name}</strong> ({getOfficialStudentId(student)}).
               </p>
             </div>
           </div>
@@ -169,7 +167,7 @@ const ClassStudentEditModalContent = ({ student, onClose }) => {
               <input
                 type="text"
                 disabled
-                value={student.id}
+                value={getOfficialStudentId(student)}
                 className="w-full font-mono font-bold px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#0E1729] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-[#29364D] text-xs cursor-not-allowed"
               />
             </div>
@@ -445,14 +443,10 @@ const ClassStudentEditModalContent = ({ student, onClose }) => {
             />
           </div>
 
-            {/* Student Avatar / Photo Selection */}
-            <StudentAvatarPicker
+            {/* Student Profile Photo Upload */}
+            <StudentProfilePhotoUpload
               value={avatar}
               onChange={setAvatar}
-              customAvatar={customAvatar}
-              onCustomAvatarChange={setCustomAvatar}
-              showCustomInput={showCustomAvatarInput}
-              onToggleCustomInput={setShowCustomAvatarInput}
             />
 
           {/* Bottom Actions */}

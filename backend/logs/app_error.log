@@ -1,0 +1,1875 @@
+[07-Nov-2026 17:47:04 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'email' in 'field list' in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\inspect_students.php:6
+Stack trace:
+#0 C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\inspect_students.php(6): PDO->query('SELECT id, stud...')
+#1 {main}
+  thrown in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\inspect_students.php on line 6
+[07-Nov-2026 17:53:05 Asia/Phnom_Penh] PHP Warning:  session_name(): Session name cannot be changed after headers have already been sent in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 31
+[07-Nov-2026 17:53:05 Asia/Phnom_Penh] PHP Warning:  session_set_cookie_params(): Session cookie parameters cannot be changed after headers have already been sent in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 33
+[07-Nov-2026 17:53:05 Asia/Phnom_Penh] PHP Warning:  session_regenerate_id(): Session ID cannot be regenerated when there is no active session in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 123
+[07-Nov-2026 17:53:05 Asia/Phnom_Penh] PHP Warning:  Cannot modify header information - headers already sent by (output started at C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_phase3_auth.php:43) in C:\xampp1\htdocs\ECCProjec\backend\utils\Response.php on line 15
+[07-Nov-2026 17:53:31 Asia/Phnom_Penh] PHP Warning:  session_name(): Session name cannot be changed after headers have already been sent in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 31
+[07-Nov-2026 17:53:31 Asia/Phnom_Penh] PHP Warning:  session_set_cookie_params(): Session cookie parameters cannot be changed after headers have already been sent in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 33
+[07-Nov-2026 17:53:31 Asia/Phnom_Penh] PHP Warning:  session_regenerate_id(): Session ID cannot be regenerated when there is no active session in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 123
+[07-Nov-2026 17:53:31 Asia/Phnom_Penh] PHP Warning:  session_regenerate_id(): Session ID cannot be regenerated when there is no active session in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 123
+[07-Nov-2026 17:53:31 Asia/Phnom_Penh] PHP Warning:  session_regenerate_id(): Session ID cannot be regenerated when there is no active session in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 123
+[07-Nov-2026 17:53:31 Asia/Phnom_Penh] PHP Warning:  session_regenerate_id(): Session ID cannot be regenerated when there is no active session in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 123
+[07-Nov-2026 17:53:31 Asia/Phnom_Penh] PHP Warning:  Cannot modify header information - headers already sent by (output started at C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_phase3_auth.php:45) in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 157
+[07-Nov-2026 17:54:27 Asia/Phnom_Penh] PHP Warning:  session_name(): Session name cannot be changed after headers have already been sent in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 31
+[07-Nov-2026 17:54:27 Asia/Phnom_Penh] PHP Warning:  session_set_cookie_params(): Session cookie parameters cannot be changed after headers have already been sent in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 33
+[07-Nov-2026 17:54:27 Asia/Phnom_Penh] PHP Warning:  session_regenerate_id(): Session ID cannot be regenerated when there is no active session in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 131
+[07-Nov-2026 17:54:27 Asia/Phnom_Penh] PHP Warning:  session_regenerate_id(): Session ID cannot be regenerated when there is no active session in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 131
+[07-Nov-2026 17:54:27 Asia/Phnom_Penh] PHP Warning:  session_regenerate_id(): Session ID cannot be regenerated when there is no active session in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 131
+[07-Nov-2026 17:54:27 Asia/Phnom_Penh] PHP Warning:  session_regenerate_id(): Session ID cannot be regenerated when there is no active session in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 131
+[07-Nov-2026 17:54:27 Asia/Phnom_Penh] PHP Warning:  Cannot modify header information - headers already sent by (output started at C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_phase3_auth.php:45) in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 165
+[07-Nov-2026 17:54:27 Asia/Phnom_Penh] PHP Warning:  session_regenerate_id(): Session ID cannot be regenerated when there is no active session in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 131
+[07-Nov-2026 17:54:27 Asia/Phnom_Penh] PHP Warning:  session_regenerate_id(): Session ID cannot be regenerated when there is no active session in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 131
+[07-Nov-2026 17:54:27 Asia/Phnom_Penh] PHP Warning:  session_regenerate_id(): Session ID cannot be regenerated when there is no active session in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 131
+[07-Nov-2026 17:54:27 Asia/Phnom_Penh] PHP Warning:  session_regenerate_id(): Session ID cannot be regenerated when there is no active session in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 131
+[07-Nov-2026 17:54:27 Asia/Phnom_Penh] PHP Warning:  session_regenerate_id(): Session ID cannot be regenerated when there is no active session in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 131
+[07-Nov-2026 17:54:27 Asia/Phnom_Penh] PHP Warning:  session_regenerate_id(): Session ID cannot be regenerated when there is no active session in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 131
+[07-Nov-2026 17:54:27 Asia/Phnom_Penh] PHP Warning:  session_regenerate_id(): Session ID cannot be regenerated when there is no active session in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 131
+[07-Nov-2026 17:54:27 Asia/Phnom_Penh] PHP Warning:  session_regenerate_id(): Session ID cannot be regenerated when there is no active session in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 131
+[07-Nov-2026 17:54:28 Asia/Phnom_Penh] PHP Warning:  session_regenerate_id(): Session ID cannot be regenerated when there is no active session in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 131
+[07-Nov-2026 18:56:08 Asia/Phnom_Penh] PHP Warning:  Cannot modify header information - headers already sent by (output started at C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_payments_summary.php:5) in C:\xampp1\htdocs\ECCProjec\backend\api\payments.php on line 12
+[07-Nov-2026 18:56:08 Asia/Phnom_Penh] PHP Warning:  Cannot modify header information - headers already sent by (output started at C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_payments_summary.php:5) in C:\xampp1\htdocs\ECCProjec\backend\api\payments.php on line 13
+[07-Nov-2026 18:56:08 Asia/Phnom_Penh] PHP Warning:  Cannot modify header information - headers already sent by (output started at C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_payments_summary.php:5) in C:\xampp1\htdocs\ECCProjec\backend\api\payments.php on line 14
+[07-Nov-2026 18:56:08 Asia/Phnom_Penh] PHP Warning:  Cannot modify header information - headers already sent by (output started at C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_payments_summary.php:5) in C:\xampp1\htdocs\ECCProjec\backend\api\payments.php on line 15
+[07-Nov-2026 19:02:19 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'status' in 'where clause' in C:\xampp1\htdocs\ECCProjec\backend\api\reports.php:76
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\reports.php(76): PDO->query('SELECT COALESCE...')
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\api\reports.php on line 76
+[07-Nov-2026 19:02:19 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'c.grade' in 'field list' in C:\xampp1\htdocs\ECCProjec\backend\api\reports.php:17
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\reports.php(17): PDO->query('\n            SE...')
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\api\reports.php on line 17
+[07-Nov-2026 19:02:19 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'status' in 'where clause' in C:\xampp1\htdocs\ECCProjec\backend\api\reports.php:53
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\reports.php(53): PDO->query('SELECT COALESCE...')
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\api\reports.php on line 53
+[07-Nov-2026 19:03:54 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'c.grade' in 'field list' in C:\xampp1\htdocs\ECCProjec\backend\api\reports.php:17
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\reports.php(17): PDO->query('\n            SE...')
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\api\reports.php on line 17
+[07-Nov-2026 19:05:03 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'c.grade' in 'field list' in C:\xampp1\htdocs\ECCProjec\backend\api\reports.php:17
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\reports.php(17): PDO->query('\n            SE...')
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\api\reports.php on line 17
+[07-Nov-2026 19:43:24 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'c.grade' in 'field list' in C:\xampp1\htdocs\ECCProjec\backend\api\reports.php:17
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\reports.php(17): PDO->query('\n            SE...')
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\api\reports.php on line 17
+[07-Nov-2026 21:19:06 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'phone' in 'field list' in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\verify_data_integrity.php:59
+Stack trace:
+#0 C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\verify_data_integrity.php(59): PDO->query('SELECT id, name...')
+#1 {main}
+  thrown in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\verify_data_integrity.php on line 59
+[07-Nov-2026 21:21:04 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'c.grade' in 'field list' in C:\xampp1\htdocs\ECCProjec\backend\api\reports.php:17
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\reports.php(17): PDO->query('\n            SE...')
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\api\reports.php on line 17
+[07-Nov-2026 21:26:11 Asia/Phnom_Penh] PHP Fatal error:  Uncaught Error: Call to undefined function getDbConnection() in C:\xampp1\htdocs\ECCProjec\run_stage3_migration.php:5
+Stack trace:
+#0 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\run_stage3_migration.php on line 5
+[07-Nov-2026 21:31:28 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY093]: Invalid parameter number in C:\xampp1\htdocs\ECCProjec\backend\api\courses.php:77
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\courses.php(77): PDOStatement->execute(Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\courses\detail.php(4): require_once('C:\\xampp1\\htdoc...')
+#2 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\api\courses.php on line 77
+[07-Nov-2026 21:31:36 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY093]: Invalid parameter number in C:\xampp1\htdocs\ECCProjec\backend\api\courses.php:77
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\courses.php(77): PDOStatement->execute(Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\courses\detail.php(4): require_once('C:\\xampp1\\htdoc...')
+#2 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\api\courses.php on line 77
+[07-Nov-2026 21:38:12 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'student_score_id' in 'IN/ALL/ANY subquery' in C:\xampp1\htdocs\ECCProjec\test_portal_db.php:12
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\test_portal_db.php(12): PDO->query('SELECT * FROM s...')
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\test_portal_db.php on line 12
+[07-Nov-2026 21:51:26 Asia/Phnom_Penh] PHP Warning:  Undefined array key "parent_id" in C:\xampp1\htdocs\ECCProjec\test_query.php on line 14
+[07-Nov-2026 21:51:26 Asia/Phnom_Penh] PHP Warning:  Undefined array key "parent_id" in C:\xampp1\htdocs\ECCProjec\test_query.php on line 14
+[08-Nov-2026 09:04:04 Asia/Phnom_Penh] PHP Fatal error:  Uncaught AssertionError: Should reflect latest period in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\run_score_tests.php:155
+Stack trace:
+#0 C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\run_score_tests.php(155): assert(false, 'Should reflect ...')
+#1 {main}
+  thrown in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\run_score_tests.php on line 155
+[08-Nov-2026 11:09:19 Asia/Phnom_Penh] PHP Warning:  preg_match(): Allocation of JIT memory failed, PCRE JIT will be disabled. This is likely caused by security restrictions. Either grant PHP permission to allocate executable memory, or set pcre.jit=0 in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 69
+[08-Nov-2026 13:40:28 Asia/Phnom_Penh] PHP Warning:  Undefined array key "sort_order" in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_new_template.php on line 75
+[08-Nov-2026 13:40:28 Asia/Phnom_Penh] PHP Warning:  Undefined array key "sort_order" in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_new_template.php on line 75
+[08-Nov-2026 13:40:28 Asia/Phnom_Penh] PHP Warning:  Undefined array key "sort_order" in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_new_template.php on line 75
+[08-Nov-2026 13:40:28 Asia/Phnom_Penh] PHP Warning:  Undefined array key "sort_order" in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_new_template.php on line 75
+[08-Nov-2026 13:40:28 Asia/Phnom_Penh] PHP Warning:  Undefined array key "sort_order" in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_new_template.php on line 75
+[08-Nov-2026 14:57:26 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'auth_token' in 'field list' in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\check_admin.php:4
+Stack trace:
+#0 C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\check_admin.php(4): PDO->query('SELECT id, user...')
+#1 {main}
+  thrown in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\check_admin.php on line 4
+[08-Nov-2026 15:08:54 Asia/Phnom_Penh] PHP Fatal error:  Uncaught Error: Class "ScheduleController" not found in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_workflows.php:144
+Stack trace:
+#0 {main}
+  thrown in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_workflows.php on line 144
+[08-Nov-2026 15:09:43 Asia/Phnom_Penh] PHP Warning:  session_name(): Session name cannot be changed after headers have already been sent in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_workflows.php on line 269
+[08-Nov-2026 15:09:43 Asia/Phnom_Penh] PHP Warning:  session_start(): Session cannot be started after headers have already been sent in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_workflows.php on line 270
+[08-Nov-2026 15:09:43 Asia/Phnom_Penh] PHP Warning:  session_name(): Session name cannot be changed after headers have already been sent in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 31
+[08-Nov-2026 15:09:43 Asia/Phnom_Penh] PHP Warning:  session_set_cookie_params(): Session cookie parameters cannot be changed after headers have already been sent in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 33
+[08-Nov-2026 16:33:26 Asia/Phnom_Penh] PHP Fatal error:  Uncaught Error: Call to undefined method Database::getInstance() in C:\xampp1\htdocs\ECCProjec\scratch\inspect_attendance.php:3
+Stack trace:
+#0 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\scratch\inspect_attendance.php on line 3
+[08-Nov-2026 16:38:33 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'teacher' in 'field list' in C:\xampp1\htdocs\ECCProjec\scratch\test_db_classes.php:10
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\scratch\test_db_classes.php(10): PDO->query('SELECT id, name...')
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\scratch\test_db_classes.php on line 10
+[08-Nov-2026 16:40:12 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'class_id' in 'field list' in C:\xampp1\htdocs\ECCProjec\scratch\test_db_classes.php:10
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\scratch\test_db_classes.php(10): PDO->query('SELECT id, name...')
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\scratch\test_db_classes.php on line 10
+[08-Nov-2026 16:40:33 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY093]: Invalid parameter number in C:\xampp1\htdocs\ECCProjec\scratch\test_query.php:37
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\scratch\test_query.php(37): PDOStatement->execute(Array)
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\scratch\test_query.php on line 37
+[08-Nov-2026 16:41:11 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'full_name' in 'field list' in C:\xampp1\htdocs\ECCProjec\scratch\test_users.php:5
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\scratch\test_users.php(5): PDO->query('SELECT id, user...')
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\scratch\test_users.php on line 5
+[09-Nov-2026 08:32:10 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'password' in 'field list' in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\check_passwords.php:4
+Stack trace:
+#0 C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\check_passwords.php(4): PDO->query('SELECT id, user...')
+#1 {main}
+  thrown in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\check_passwords.php on line 4
+[09-Nov-2026 08:35:10 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'phone' in 'field list' in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\check_portal_data.php:13
+Stack trace:
+#0 C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\check_portal_data.php(13): PDO->query('SELECT id, stud...')
+#1 {main}
+  thrown in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\check_portal_data.php on line 13
+[09-Nov-2026 08:35:20 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'phone' in 'field list' in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\find_dara.php:4
+Stack trace:
+#0 C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\find_dara.php(4): PDO->query('SELECT id, stud...')
+#1 {main}
+  thrown in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\find_dara.php on line 4
+[10-Nov-2026 08:39:48 Asia/Phnom_Penh] PHP Fatal error:  Uncaught Error: Call to undefined method Database::getInstance() in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\update_settings.php:3
+Stack trace:
+#0 {main}
+  thrown in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\update_settings.php on line 3
+[11-Nov-2026 08:23:45 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[11-Nov-2026 08:23:45 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 Command line code(1): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database service temporarily unavailable. Please verify connection credentials. in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 Command line code(1): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[11-Nov-2026 08:24:03 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[11-Nov-2026 08:24:03 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\scratch\list_schema.php(3): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database service temporarily unavailable. Please verify connection credentials. in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\scratch\list_schema.php(3): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[11-Nov-2026 08:24:28 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:07:56 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:07:56 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:07:56 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:07:56 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:07:56 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:07:56 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:07:56 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:08:00 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:08:00 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:08:00 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:08:00 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:08:00 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:08:00 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:08:00 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\portal.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\portal.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:08:00 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:08:00 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:08:00 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:08:00 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:08:04 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:08:04 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:08:04 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\courses.php(14): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\api\courses\list.php(4): require_once('C:\\xampp1\\htdoc...')
+#3 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\courses.php(14): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\courses\list.php(4): require_once('C:\\xampp1\\htdoc...')
+#2 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:08:04 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\homework.php(13): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\homework.php(13): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:08:04 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:46:38 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:46:38 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:46:38 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:46:38 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:46:38 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:46:38 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:46:38 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:46:42 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:46:42 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:46:42 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:46:42 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:46:42 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:46:42 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\homework.php(13): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\homework.php(13): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:46:42 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:46:42 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:46:42 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:46:42 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:46:42 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:46:46 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:46:46 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\portal.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\portal.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:46:46 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:46:46 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:46:46 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\courses.php(14): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\api\courses\list.php(4): require_once('C:\\xampp1\\htdoc...')
+#3 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\courses.php(14): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\courses\list.php(4): require_once('C:\\xampp1\\htdoc...')
+#2 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:47:55 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:47:55 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:47:55 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:47:55 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:47:55 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:47:55 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\portal.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\portal.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:47:55 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:47:59 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:47:59 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:47:59 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:47:59 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:47:59 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:47:59 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:47:59 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:47:59 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:47:59 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:47:59 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:47:59 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:48:03 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:48:03 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:48:03 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\homework.php(13): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\homework.php(13): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:48:03 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:48:03 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\courses.php(14): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\api\courses\list.php(4): require_once('C:\\xampp1\\htdoc...')
+#3 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\courses.php(14): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\courses\list.php(4): require_once('C:\\xampp1\\htdoc...')
+#2 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:48:05 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:48:05 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\courses.php(14): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\api\courses\list.php(4): require_once('C:\\xampp1\\htdoc...')
+#3 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\courses.php(14): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\courses\list.php(4): require_once('C:\\xampp1\\htdoc...')
+#2 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:48:07 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:48:07 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\api\teachers\list.php(3): require_once('C:\\xampp1\\htdoc...')
+#3 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\teachers\list.php(3): require_once('C:\\xampp1\\htdoc...')
+#2 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:48:09 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:48:09 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\courses.php(14): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\api\courses\list.php(4): require_once('C:\\xampp1\\htdoc...')
+#3 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\courses.php(14): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\courses\list.php(4): require_once('C:\\xampp1\\htdoc...')
+#2 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:32 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:32 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:32 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:32 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:32 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:32 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:32 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:36 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:36 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:36 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:36 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:36 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:36 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:36 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:36 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\homework.php(13): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\homework.php(13): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:36 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:36 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:36 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:40 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:40 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:40 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\portal.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\portal.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:40 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:40 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\courses.php(14): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\api\courses\list.php(4): require_once('C:\\xampp1\\htdoc...')
+#3 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\courses.php(14): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\courses\list.php(4): require_once('C:\\xampp1\\htdoc...')
+#2 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:47 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:47 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:47 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:47 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:47 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:47 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:47 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:51 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:51 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:51 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:51 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:51 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:51 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:51 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:51 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:51 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:51 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:51 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\portal.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\portal.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:52 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:52 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:52 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:52 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:52 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:52 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:52 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:56 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:56 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:56 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:56 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\portal.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\portal.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:56 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:56 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:56 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:56 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:56 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:49:56 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:49:56 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:08 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:08 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:08 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:08 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:50:08 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:08 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:08 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:12 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:12 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:12 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:50:12 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:50:12 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:12 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\portal.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\portal.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:50:12 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:12 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:12 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:12 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:50:12 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:50:16 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:16 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:16 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:16 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\courses.php(14): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\api\courses\list.php(4): require_once('C:\\xampp1\\htdoc...')
+#3 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\courses.php(14): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\courses\list.php(4): require_once('C:\\xampp1\\htdoc...')
+#2 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:50:16 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\homework.php(13): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\homework.php(13): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:50:55 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:56 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:56 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:56 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:56 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:50:56 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:50:56 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:51:00 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:51:00 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:51:00 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:51:00 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:51:00 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:51:00 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:51:00 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:51:00 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:53:02 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:02 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:02 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:02 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:02 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:02 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:02 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:53:06 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:06 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:06 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:53:06 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:53:06 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:06 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:06 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:53:06 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:53:06 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:06 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\portal.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\portal.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:53:07 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:09 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:09 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:09 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:09 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:09 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:09 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:09 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:53:13 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:13 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:53:13 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:13 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:13 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:13 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:13 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:13 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:53:13 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\portal.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\portal.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:53:13 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:53:13 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:53:17 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:17 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:17 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:17 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:17 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\courses.php(14): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\api\courses\list.php(4): require_once('C:\\xampp1\\htdoc...')
+#3 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\courses.php(14): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\courses\list.php(4): require_once('C:\\xampp1\\htdoc...')
+#2 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:53:17 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:17 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:21 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:21 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:21 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:21 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:21 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:21 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:53:21 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(25): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\students.php(718): StudentController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:53:21 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\portal.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\portal.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:53:21 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:53:21 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:21 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#5 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#7 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#8 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\models\User.php(18): Database::getConnection()
+#1 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(56): User->__construct()
+#2 C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php(109): AuthMiddleware::user()
+#3 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(20): AuthMiddleware::authenticate()
+#4 C:\xampp1\htdocs\ECCProjec\backend\middleware\RoleMiddleware.php(39): RoleMiddleware::authorize(Array)
+#5 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(40): RoleMiddleware::requireAdmin()
+#6 C:\xampp1\htdocs\ECCProjec\backend\api\schedules.php(1556): ScheduleController->handleRequest()
+#7 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:53:25 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:25 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:25 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[12-Nov-2026 14:53:25 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\homework.php(13): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\homework.php(13): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[12-Nov-2026 14:53:25 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database connection failed (localhost:3306/edumanage_db): SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\api\teachers.php(15): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[16-Nov-2026 22:49:32 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[16-Nov-2026 22:49:32 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:73
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(73): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\xampp1\htdocs\ECCProjec\backend\database\seed_passwords.php(14): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database service temporarily unavailable. Please verify connection credentials. in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:82
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\database\seed_passwords.php(14): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 82
+[16-Nov-2026 22:50:26 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[18-Nov-2026 09:00:33 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[18-Nov-2026 14:24:11 Asia/Phnom_Penh] PHP Warning:  Undefined array key "totalStudents" in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_full_api_matrix.php on line 144
+[18-Nov-2026 14:24:11 Asia/Phnom_Penh] PHP Warning:  Undefined array key "activeClasses" in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_full_api_matrix.php on line 144
+[18-Nov-2026 14:24:11 Asia/Phnom_Penh] PHP Warning:  Undefined array key "className" in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_full_api_matrix.php on line 155
+[18-Nov-2026 14:26:19 Asia/Phnom_Penh] PHP Warning:  Undefined array key "totalStudents" in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_full_api_matrix.php on line 144
+[18-Nov-2026 14:26:19 Asia/Phnom_Penh] PHP Warning:  Undefined array key "activeClasses" in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_full_api_matrix.php on line 144
+[18-Nov-2026 14:26:19 Asia/Phnom_Penh] PHP Warning:  Undefined array key "className" in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_full_api_matrix.php on line 155
+[18-Nov-2026 14:28:16 Asia/Phnom_Penh] PHP Warning:  Undefined array key "totalStudents" in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_full_api_matrix.php on line 155
+[18-Nov-2026 14:28:16 Asia/Phnom_Penh] PHP Warning:  Undefined array key "activeClasses" in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_full_api_matrix.php on line 155
+[18-Nov-2026 14:28:16 Asia/Phnom_Penh] PHP Warning:  Undefined array key "className" in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\test_full_api_matrix.php on line 166
+[20-Nov-2026 14:00:19 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:01:49 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:02:16 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:02:28 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:02:37 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:03:40 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:03:40 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:03:41 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:20:01 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:20:01 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:20:01 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:20:05 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:20:06 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:20:15 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:20:15 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:20:48 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:21:04 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:21:20 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:22:43 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:22:43 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:22:43 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:22:45 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:22:45 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:22:50 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:22:58 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:23:11 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:23:17 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:23:17 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:23:17 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:23:22 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:23:22 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 14:23:29 Asia/Phnom_Penh] PHP Warning:  Undefined variable $action in C:\xampp1\htdocs\ECCProjec\backend\api\students.php on line 31
+[20-Nov-2026 16:50:04 Asia/Phnom_Penh] [Database Connection Error] SQLSTATE[HY000] [2002] php_network_getaddresses: getaddrinfo for sql102.infinityfree.com failed: This is usually a temporary error during hostname resolution and means that the local server did not receive a response from an authoritative server. 
+[20-Nov-2026 17:03:53 Asia/Phnom_Penh] PHP Warning:  Cannot modify header information - headers already sent by (output started at C:\xampp1\htdocs\ECCProjec\verify_backend_health.php:11) in C:\xampp1\htdocs\ECCProjec\backend\config\cors.php on line 16
+[20-Nov-2026 17:03:53 Asia/Phnom_Penh] PHP Warning:  Cannot modify header information - headers already sent by (output started at C:\xampp1\htdocs\ECCProjec\verify_backend_health.php:11) in C:\xampp1\htdocs\ECCProjec\backend\config\cors.php on line 19
+[20-Nov-2026 17:03:53 Asia/Phnom_Penh] PHP Warning:  Cannot modify header information - headers already sent by (output started at C:\xampp1\htdocs\ECCProjec\verify_backend_health.php:11) in C:\xampp1\htdocs\ECCProjec\backend\config\cors.php on line 20
+[20-Nov-2026 17:03:53 Asia/Phnom_Penh] PHP Warning:  Cannot modify header information - headers already sent by (output started at C:\xampp1\htdocs\ECCProjec\verify_backend_health.php:11) in C:\xampp1\htdocs\ECCProjec\backend\config\cors.php on line 21
+[20-Nov-2026 17:03:53 Asia/Phnom_Penh] PHP Warning:  Cannot modify header information - headers already sent by (output started at C:\xampp1\htdocs\ECCProjec\verify_backend_health.php:11) in C:\xampp1\htdocs\ECCProjec\backend\config\cors.php on line 22
+[20-Nov-2026 17:03:53 Asia/Phnom_Penh] PHP Warning:  Cannot modify header information - headers already sent by (output started at C:\xampp1\htdocs\ECCProjec\verify_backend_health.php:11) in C:\xampp1\htdocs\ECCProjec\backend\config\cors.php on line 23
+[20-Nov-2026 17:03:53 Asia/Phnom_Penh] PHP Warning:  Trying to access array offset on value of type null in C:\xampp1\htdocs\ECCProjec\verify_backend_health.php on line 69
+[20-Nov-2026 17:05:38 Asia/Phnom_Penh] PHP Warning:  Cannot modify header information - headers already sent by (output started at C:\xampp1\htdocs\ECCProjec\test_api_suite.php:46) in C:\xampp1\htdocs\ECCProjec\backend\config\cors.php on line 16
+[20-Nov-2026 17:05:38 Asia/Phnom_Penh] PHP Warning:  Cannot modify header information - headers already sent by (output started at C:\xampp1\htdocs\ECCProjec\test_api_suite.php:46) in C:\xampp1\htdocs\ECCProjec\backend\config\cors.php on line 19
+[20-Nov-2026 17:05:38 Asia/Phnom_Penh] PHP Warning:  Cannot modify header information - headers already sent by (output started at C:\xampp1\htdocs\ECCProjec\test_api_suite.php:46) in C:\xampp1\htdocs\ECCProjec\backend\config\cors.php on line 20
+[20-Nov-2026 17:05:38 Asia/Phnom_Penh] PHP Warning:  Cannot modify header information - headers already sent by (output started at C:\xampp1\htdocs\ECCProjec\test_api_suite.php:46) in C:\xampp1\htdocs\ECCProjec\backend\config\cors.php on line 21
+[20-Nov-2026 17:05:38 Asia/Phnom_Penh] PHP Warning:  Cannot modify header information - headers already sent by (output started at C:\xampp1\htdocs\ECCProjec\test_api_suite.php:46) in C:\xampp1\htdocs\ECCProjec\backend\config\cors.php on line 22
+[20-Nov-2026 17:05:38 Asia/Phnom_Penh] PHP Warning:  Cannot modify header information - headers already sent by (output started at C:\xampp1\htdocs\ECCProjec\test_api_suite.php:46) in C:\xampp1\htdocs\ECCProjec\backend\config\cors.php on line 23
+[22-Nov-2026 13:02:31 Asia/Phnom_Penh] PHP Fatal error:  Uncaught Error: Call to undefined method StudentIdService::generateNextStudentId() in Command line code:1
+Stack trace:
+#0 {main}
+  thrown in Command line code on line 1
+[22-Nov-2026 14:05:13 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42000]: Syntax error or access violation: 1064 You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near 'LIMIT 1' at line 1 in C:\xampp1\htdocs\ECCProjec\backend\services\StudentIdService.php:261
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\services\StudentIdService.php(261): PDO->prepare('SELECT 1 FROM `...')
+#1 C:\xampp1\htdocs\ECCProjec\tests\test_verification_suite.php(73): StudentIdService::allocateNextStudentId(Object(PDO), 2026)
+#2 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\services\StudentIdService.php on line 261
+[22-Nov-2026 14:05:45 Asia/Phnom_Penh] PHP Fatal error:  Uncaught Error: Call to undefined method EvaluationPdfService::generatePdf() in C:\xampp1\htdocs\ECCProjec\tests\test_verification_suite.php:202
+Stack trace:
+#0 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\tests\test_verification_suite.php on line 202
+[22-Nov-2026 14:06:20 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry 'STU-20260752' for key 'PRIMARY' in C:\xampp1\htdocs\ECCProjec\tests\test_verification_suite.php:106
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\tests\test_verification_suite.php(106): PDO->exec('INSERT INTO stu...')
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\tests\test_verification_suite.php on line 106
+[22-Nov-2026 16:05:22 Asia/Phnom_Penh] PHP Warning:  session_name(): Session name cannot be changed after headers have already been sent in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 31
+[22-Nov-2026 16:05:22 Asia/Phnom_Penh] PHP Warning:  session_set_cookie_params(): Session cookie parameters cannot be changed after headers have already been sent in C:\xampp1\htdocs\ECCProjec\backend\middleware\AuthMiddleware.php on line 33
+[06-Dec-2026 22:57:54 Asia/Phnom_Penh] [Database Connection Error] Host: localhost, DB: edumanage_db, User: root, Source: config/credentials.local.php — SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it
+[06-Dec-2026 22:57:54 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:186
+Stack trace:
+#0 C:\xampp1\htdocs\ECCProjec\backend\config\database.php(186): PDO->__construct('mysql:host=loca...', 'root', Object(SensitiveParameterValue), Array)
+#1 C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\check_db_schema.php(3): Database::getConnection()
+#2 {main}
+
+Next RuntimeException: Database service temporarily unavailable. (localhost:3306/edumanage_db, source: config/credentials.local.php). Cannot connect to database host 'localhost'. Verify DB_HOST in InfinityFree Control Panel. [SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it] in C:\xampp1\htdocs\ECCProjec\backend\config\database.php:240
+Stack trace:
+#0 C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\check_db_schema.php(3): Database::getConnection()
+#1 {main}
+  thrown in C:\xampp1\htdocs\ECCProjec\backend\config\database.php on line 240
+[07-Dec-2026 08:22:36 Asia/Phnom_Penh] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'edumanage_db.receipt_counters' doesn't exist in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\run_payment_migration.php:19
+Stack trace:
+#0 C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\run_payment_migration.php(19): PDO->query('SELECT * FROM r...')
+#1 {main}
+  thrown in C:\Users\MSI\.gemini\antigravity\brain\60ffe57c-6a47-4b99-a5df-4ed0c57e697d\scratch\run_payment_migration.php on line 19

@@ -23,10 +23,14 @@ import {
   AlertCircle,
   History,
   Lock,
-  CalendarOff
+  CalendarOff,
+  RotateCcw,
+  Loader2,
+  ShieldAlert
 } from 'lucide-react';
 import { useApp } from '../context/useApp';
 import { attendanceService } from '../services/attendanceService';
+import { apiClient } from '../services/apiClient';
 import {
   formatGrade,
   formatStudentName,
@@ -61,8 +65,11 @@ export const ClassAttendanceView = () => {
     teachers = [],
     attendanceRecords = [],
     saveClassAttendance,
-    addToast
+    addToast,
+    userRole = 'admin'
   } = useApp();
+
+  const [isAdminOverride, setIsAdminOverride] = useState(false);
 
   const activeClassId = routeClassId || queryClassId || selectedClassId;
 
@@ -129,7 +136,6 @@ export const ClassAttendanceView = () => {
   const [activeTab, setActiveTab] = useState('sheet');
 
   // Selected Date state: defaults strictly to today in Cambodia (YYYY-MM-DD)
-  const getTodayString = () => getCambodiaTime().dateString;
   const cambodiaToday = useMemo(() => getCambodiaTime().dateString, []);
   const [selectedDate, setSelectedDate] = useState(() => getCambodiaTime().dateString);
   const [searchTerm, setSearchTerm] = useState('');
@@ -137,51 +143,189 @@ export const ClassAttendanceView = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
-  // Evaluate intelligent schedule status and daily lock for currentClass on selectedDate
-  const attStatus = useMemo(() => {
-    if (!currentClass) return null;
-    return evaluateAttendanceStatus(currentClass, selectedDate, null, attendanceRecords);
-  }, [currentClass, selectedDate, attendanceRecords]);
+  // Backend authoritative attendance data from MySQL
+  const [backendAttendanceData, setBackendAttendanceData] = useState(null);
+  const [isLoadingAttendance, setIsLoadingAttendance] = useState(false);
+  const [attendanceLoadError, setAttendanceLoadError] = useState(null);
+
+  // History summaries from MySQL
+  const [historySessions, setHistorySessions] = useState([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
 
   // Daily roster state: map studentId -> { status: 'Present'|'Absent'|'Late'|'Excused', remarks: '' }
   const [sheetData, setSheetData] = useState({});
 
-  // Initialize or reload sheetData when class or date changes
+  // Unified roster: MySQL-loaded students merged with context fallback
+  const displayStudents = useMemo(() => {
+    if (backendAttendanceData?.students && backendAttendanceData.students.length > 0) {
+      return backendAttendanceData.students.map((bs) => {
+        const match = enrolledStudents.find((e) => e.id === bs.id);
+        return {
+          ...bs,
+          avatar: bs.avatar || match?.avatar || null,
+          phone: bs.phone || match?.phone || '',
+          khmerName: bs.khmerName || match?.khmerName || '',
+          grade: bs.grade || match?.grade || currentClass?.gradeLevel || '',
+          attendanceRate: bs.attendanceRate ?? match?.attendanceRate ?? 100
+        };
+      });
+    }
+    return enrolledStudents;
+  }, [backendAttendanceData, enrolledStudents, currentClass]);
+
+  // Is attendance for (class, date) already persisted in MySQL?
+  const isRecordedInDb = Boolean(backendAttendanceData?.isRecorded);
+
+  // Intelligent schedule status and daily lock for currentClass on selectedDate
+  const attStatus = useMemo(() => {
+    if (!currentClass) return null;
+    const synthRecords = isRecordedInDb
+      ? [
+          {
+            classId: currentClass.id,
+            date: selectedDate,
+            recordedBy: backendAttendanceData?.recordedBy,
+            updatedAt: backendAttendanceData?.recordedAt
+          }
+        ]
+      : attendanceRecords;
+    return evaluateAttendanceStatus(currentClass, selectedDate, null, synthRecords);
+  }, [currentClass, selectedDate, isRecordedInDb, backendAttendanceData, attendanceRecords]);
+
+  // Is selected date today in Cambodia timezone
+  const isToday = useMemo(() => {
+    const cambodiaNow = getCambodiaTime();
+    return selectedDate === cambodiaNow.dateString;
+  }, [selectedDate]);
+
+  // Reset admin override when date or class changes
   useEffect(() => {
-    if (!currentClass) return;
+    setIsAdminOverride(false);
+  }, [selectedDate, currentClass?.id]);
 
-    const initial = {};
-    enrolledStudents.forEach((st) => {
-      // Find existing saved record for this student + class + date
-      const existing = attendanceRecords.find(
-        (a) => a.classId === currentClass.id && a.studentId === st.id && a.date === selectedDate
-      );
+  // Evaluates whether attendance submission is permitted
+  const canSubmit = useMemo(() => {
+    // 1. Explicit Admin schedule override
+    if (isAdminOverride && userRole === 'admin') {
+      return true;
+    }
 
-      if (existing) {
-        initial[st.id] = {
-          status: existing.status || 'Present',
-          remarks: existing.remarks || ''
-        };
-      } else {
-        // Default to Present
-        initial[st.id] = {
-          status: 'Present',
-          remarks: ''
-        };
+    // 2. Already recorded in MySQL
+    if (isRecordedInDb) {
+      // If today and window closed, allow viewing, forbid re-saving without admin override
+      if (isToday && attStatus?.status === 'EXPIRED') {
+        return false;
       }
-    });
+      return true;
+    }
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSheetData(initial);
-    setHasUnsavedChanges(false);
-  }, [currentClass, selectedDate, enrolledStudents, attendanceRecords]);
+    // 3. Today's attendance: ONLY allowed when window is AVAILABLE (start time <= now <= end time on scheduled day)
+    if (isToday) {
+      return attStatus?.status === 'AVAILABLE';
+    }
 
-  // Quick Date Navigation
-  const isNextDateDisabled = selectedDate >= cambodiaToday;
+    // 4. Future scheduled dates
+    if (attStatus?.status === 'SCHEDULED_FUTURE') {
+      return true;
+    }
+
+    // 5. Past unrecorded dates
+    if (attStatus?.status === 'PAST_UNRECORDED') {
+      return true;
+    }
+
+    return false;
+  }, [isRecordedInDb, isToday, attStatus?.status, isAdminOverride, userRole]);
+
+  // Fetch authoritative attendance sheet from MySQL on class or date change
+  useEffect(() => {
+    let isMounted = true;
+    if (!currentClass?.id || !selectedDate) return;
+
+    const fetchSheet = async () => {
+      setIsLoadingAttendance(true);
+      setAttendanceLoadError(null);
+      try {
+        const res = await attendanceService.getClassAttendance(currentClass.id, selectedDate);
+        if (!isMounted) return;
+
+        const sheet = res?.data || res;
+        setBackendAttendanceData(sheet);
+
+        const initial = {};
+        const studentList = (sheet?.students && sheet.students.length > 0)
+          ? sheet.students
+          : enrolledStudents;
+
+        studentList.forEach((st) => {
+          initial[st.id] = {
+            status: st.status || 'Present',
+            remarks: st.remarks || ''
+          };
+        });
+
+        setSheetData(initial);
+        setHasUnsavedChanges(false);
+      } catch (err) {
+        if (!isMounted) return;
+        console.error('Failed to load attendance sheet:', err);
+        setAttendanceLoadError(err.message || 'Failed to load attendance');
+        const initial = {};
+        enrolledStudents.forEach((st) => {
+          initial[st.id] = { status: 'Present', remarks: '' };
+        });
+        setSheetData(initial);
+        setHasUnsavedChanges(false);
+      } finally {
+        if (isMounted) setIsLoadingAttendance(false);
+      }
+    };
+
+    fetchSheet();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [currentClass?.id, selectedDate, enrolledStudents]);
+
+  // Fetch attendance history from MySQL when switching to History tab
+  useEffect(() => {
+    if (activeTab !== 'history' || !currentClass?.id) return;
+    let isMounted = true;
+
+    const fetchHistory = async () => {
+      setIsLoadingHistory(true);
+      try {
+        const res = await apiClient.request({
+          endpoint: `/attendance.php?action=history&class_id=${encodeURIComponent(currentClass.id)}`,
+          method: 'GET'
+        });
+        if (!isMounted) return;
+        const data = res?.data || res;
+        if (data?.data && Array.isArray(data.data)) {
+          setHistorySessions(data.data);
+        } else if (data?.history && Array.isArray(data.history)) {
+          setHistorySessions(data.history);
+        }
+      } catch (err) {
+        console.warn('Could not load history from MySQL:', err);
+      } finally {
+        if (isMounted) setIsLoadingHistory(false);
+      }
+    };
+
+    fetchHistory();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [activeTab, currentClass?.id]);
+
+  // Quick Date Navigation across past, today, and future dates
+  const isNextDateDisabled = false;
   const isTodaySelected = selectedDate === cambodiaToday;
 
   const shiftDate = (days) => {
-    if (days > 0 && selectedDate >= cambodiaToday) return;
     const [y, m, d] = selectedDate.split('-').map(Number);
     const dateObj = new Date(y, m - 1, d);
     dateObj.setDate(dateObj.getDate() + days);
@@ -189,18 +333,18 @@ export const ClassAttendanceView = () => {
     const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
     const dd = String(dateObj.getDate()).padStart(2, '0');
     const nextStr = `${yyyy}-${mm}-${dd}`;
-    if (days > 0 && nextStr > cambodiaToday) return;
     setSelectedDate(nextStr);
     if (activeTab === 'history') setActiveTab('sheet');
   };
 
   const setDateToToday = () => {
-    setSelectedDate(getTodayString());
+    setSelectedDate(cambodiaToday);
     if (activeTab === 'history') setActiveTab('sheet');
   };
 
   // Status updates
   const handleStatusChange = (studentId, newStatus) => {
+    if (!canSubmit) return;
     setSheetData((prev) => ({
       ...prev,
       [studentId]: {
@@ -212,6 +356,7 @@ export const ClassAttendanceView = () => {
   };
 
   const handleRemarksChange = (studentId, remarks) => {
+    if (!canSubmit) return;
     setSheetData((prev) => ({
       ...prev,
       [studentId]: {
@@ -224,9 +369,10 @@ export const ClassAttendanceView = () => {
 
   // Bulk actions
   const handleMarkAll = (status) => {
+    if (!canSubmit) return;
     setSheetData((prev) => {
       const next = { ...prev };
-      enrolledStudents.forEach((st) => {
+      displayStudents.forEach((st) => {
         next[st.id] = {
           ...(next[st.id] || { remarks: '' }),
           status
@@ -237,15 +383,28 @@ export const ClassAttendanceView = () => {
     setHasUnsavedChanges(true);
   };
 
-  // Requirement 3: Attendance Statistics Calculation
+  // Discard local changes and revert to loaded MySQL state
+  const handleDiscardChanges = () => {
+    const initial = {};
+    displayStudents.forEach((st) => {
+      initial[st.id] = {
+        status: st.status || 'Present',
+        remarks: st.remarks || ''
+      };
+    });
+    setSheetData(initial);
+    setHasUnsavedChanges(false);
+  };
+
+  // Attendance Statistics Calculation based on active roster
   const stats = useMemo(() => {
-    const total = enrolledStudents.length;
+    const total = displayStudents.length;
     let present = 0;
     let absent = 0;
     let late = 0;
     let excused = 0;
 
-    enrolledStudents.forEach((st) => {
+    displayStudents.forEach((st) => {
       const s = sheetData[st.id]?.status || 'Present';
       if (s === 'Present') present++;
       else if (s === 'Absent') absent++;
@@ -264,21 +423,11 @@ export const ClassAttendanceView = () => {
       excused,
       rate
     };
-  }, [enrolledStudents, sheetData]);
-
-  // Check if current date already has saved records
-  const existingRecordsForDate = useMemo(() => {
-    if (!currentClass) return [];
-    return attendanceRecords.filter(
-      (a) => a.classId === currentClass.id && a.date === selectedDate
-    );
-  }, [currentClass, attendanceRecords, selectedDate]);
-
-  const isEditingExisting = existingRecordsForDate.length > 0;
+  }, [displayStudents, sheetData]);
 
   // Filtered student list for table
   const filteredStudents = useMemo(() => {
-    return enrolledStudents.filter((st) => {
+    return displayStudents.filter((st) => {
       const record = sheetData[st.id] || { status: 'Present', remarks: '' };
       
       // Status filter
@@ -297,21 +446,17 @@ export const ClassAttendanceView = () => {
 
       return true;
     });
-  }, [enrolledStudents, sheetData, statusFilter, searchTerm]);
+  }, [displayStudents, sheetData, statusFilter, searchTerm]);
 
-  // Requirement 4 & 7: Save Attendance with Schedule Validation & Duplicate Prevention
+  // Save Attendance to MySQL with automatic reload and duplicate prevention
   const handleSaveAttendance = async () => {
-    if (!currentClass || enrolledStudents.length === 0 || isSaving) return;
+    if (!currentClass || displayStudents.length === 0 || isSaving) return;
 
-    // 1. Validate schedule status and daily lock
-    const evaluation = evaluateAttendanceStatus(currentClass, selectedDate, null, attendanceRecords);
-
-    // If attempting to record brand new attendance outside window or on non-teaching day:
-    if (!evaluation.hasExistingRecord && !evaluation.canTrack) {
+    if (!canSubmit) {
       addToast({
-        type: 'error',
-        title: 'Attendance Unavailable',
-        message: evaluation.message
+        type: 'warning',
+        title: 'Attendance Window Closed',
+        message: attStatus?.message || 'Attendance cannot be recorded outside the scheduled time window.'
       });
       return;
     }
@@ -319,43 +464,55 @@ export const ClassAttendanceView = () => {
     try {
       setIsSaving(true);
 
-      const recordsToSave = enrolledStudents.map((st) => ({
+      const recordsToSave = displayStudents.map((st) => ({
         studentId: st.id,
         status: sheetData[st.id]?.status || 'Present',
         remarks: sheetData[st.id]?.remarks || ''
       }));
 
-      const teacherName = currentTeacher?.name || currentClass.teacher || 'Teacher Sophea';
+      const teacherName = currentTeacher?.name || currentClass.teacher || 'Admin Sophea';
 
-      // 2. Save via AppContext (updates state and prevents duplicates)
+      // 1. Persist to MySQL database via AppContext
       await saveClassAttendance(
         currentClass.id,
         selectedDate,
         recordsToSave,
-        teacherName
+        teacherName,
+        {
+          admin_override: isAdminOverride,
+          override_reason: isAdminOverride ? 'Admin manual schedule override' : ''
+        }
       );
 
-      // 3. Keep mock service layer in sync
-      await attendanceService.saveClassAttendance(
-        currentClass.id,
-        selectedDate,
-        recordsToSave,
-        teacherName
-      );
+      // 2. Re-fetch authoritative fresh data from MySQL
+      const freshRes = await attendanceService.getClassAttendance(currentClass.id, selectedDate);
+      const freshSheet = freshRes?.data || freshRes;
+      if (freshSheet) {
+        setBackendAttendanceData(freshSheet);
+        const freshInitial = {};
+        (freshSheet.students || displayStudents).forEach((st) => {
+          freshInitial[st.id] = {
+            status: st.status || 'Present',
+            remarks: st.remarks || ''
+          };
+        });
+        setSheetData(freshInitial);
+      }
 
       setHasUnsavedChanges(false);
 
       addToast({
         type: 'success',
-        title: evaluation.hasExistingRecord ? 'Attendance Updated' : t('attendance.toast_saved_title'),
-        message: evaluation.hasExistingRecord
-          ? `Existing attendance record for ${currentClass.name} on ${selectedDate} was successfully updated.`
+        title: isRecordedInDb ? 'Attendance Updated' : t('attendance.toast_saved_title', 'Attendance Saved'),
+        message: isRecordedInDb
+          ? `Existing attendance record for ${currentClass.name} on ${selectedDate} was successfully updated in MySQL.`
           : t('attendance.toast_saved_msg', {
               class: currentClass.name,
               date: lang === 'km' ? toKhmerDigits(selectedDate) : selectedDate
             })
       });
     } catch (err) {
+      console.error('Failed to save attendance:', err);
       addToast({
         type: 'error',
         title: 'Save Failed',
@@ -403,6 +560,12 @@ export const ClassAttendanceView = () => {
     return list;
   }, [currentClass, attendanceRecords]);
 
+  // Combined History sessions: prefer MySQL API history over in-memory
+  const displayHistorySessions = useMemo(() => {
+    if (historySessions && historySessions.length > 0) return historySessions;
+    return classHistorySessions;
+  }, [historySessions, classHistorySessions]);
+
   // Student historical performance in this class
   const studentHistoryStats = useMemo(() => {
     if (!currentClass) return [];
@@ -442,13 +605,13 @@ export const ClassAttendanceView = () => {
 
   // Export CSV
   const handleExportCsv = () => {
-    if (!currentClass || enrolledStudents.length === 0) return;
+    if (!currentClass || displayStudents.length === 0) return;
 
     const headers = ['Student ID', 'Student Name', 'Grade', 'Date', 'Status', 'Remarks', 'Class Code', 'Class Name'];
-    const rows = enrolledStudents.map((st) => [
+    const rows = displayStudents.map((st) => [
       st.id,
       `"${st.name}"`,
-      `"${st.grade}"`,
+      `"${st.grade || currentClass.gradeLevel || ''}"`,
       selectedDate,
       sheetData[st.id]?.status || 'Present',
       `"${sheetData[st.id]?.remarks || ''}"`,
@@ -564,7 +727,7 @@ export const ClassAttendanceView = () => {
             className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-indigo-600 hover:border-indigo-300 font-semibold text-xs shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <Users size={14} />
-            <span>{t('attendance.view_students')} ({numDisplay(enrolledStudents.length)})</span>
+            <span>{t('attendance.view_students')} ({numDisplay(displayStudents.length)})</span>
           </button>
 
           <button
@@ -665,7 +828,6 @@ export const ClassAttendanceView = () => {
                   <input
                     type="date"
                     value={selectedDate}
-                    max={cambodiaToday}
                     onChange={(e) => {
                       if (e.target.value) {
                         setSelectedDate(e.target.value);
@@ -679,13 +841,8 @@ export const ClassAttendanceView = () => {
                 <button
                   type="button"
                   onClick={() => shiftDate(1)}
-                  disabled={isNextDateDisabled}
-                  className={`w-8 h-8 flex items-center justify-center rounded-lg transition-colors ${
-                    isNextDateDisabled
-                      ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed opacity-40'
-                      : 'text-slate-500 dark:text-slate-400 hover:text-[#4338CA] dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-[#111C32] cursor-pointer'
-                  }`}
-                  title={isNextDateDisabled ? 'Future attendance is not allowed' : t('attendance.next_day', 'Next Day')}
+                  className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 hover:text-[#4338CA] dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-[#111C32] transition-colors cursor-pointer"
+                  title={t('attendance.next_day', 'Next Day')}
                   aria-label="Next Day"
                 >
                   <ChevronRight size={16} />
@@ -796,86 +953,243 @@ export const ClassAttendanceView = () => {
       {activeTab === 'sheet' && (
         <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-4">
           {/* Audit banner & schedule status notification */}
-          {attStatus?.hasExistingRecord ? (
+          {isLoadingAttendance ? (
+            <div className="flex items-center gap-2.5 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
+              <Loader2 size={16} className="animate-spin text-indigo-600 shrink-0" />
+              <span>Loading attendance records from MySQL for {selectedDate}...</span>
+            </div>
+          ) : isRecordedInDb ? (
+            <div className="space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs">
+                <div className="flex items-center gap-2.5 text-emerald-900 dark:text-emerald-200">
+                  <CheckCircle2 size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <div>
+                    <div className="font-bold flex items-center gap-2 flex-wrap">
+                      <span>Attendance Recorded in MySQL</span>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-200/80 dark:bg-emerald-900/80 text-emerald-900 dark:text-emerald-200">
+                        Saved in Database
+                      </span>
+                      {isToday && attStatus?.status === 'EXPIRED' && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-200/80 dark:bg-rose-900/80 text-rose-900 dark:text-rose-200">
+                          Window Closed (Read-Only)
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-emerald-700 dark:text-emerald-300 block text-[11px] mt-0.5">
+                      Originally recorded by <strong>{backendAttendanceData?.recordedBy || attStatus?.recordedBy || 'Teacher'}</strong> ({backendAttendanceData?.recordedAt || attStatus?.recordedAt || selectedDate}). {isToday && attStatus?.status === 'EXPIRED' ? 'Historical attendance records are preserved and viewable.' : 'Any updates will update this record without creating duplicates.'}
+                    </span>
+                  </div>
+                </div>
+
+                <span className="text-emerald-800 dark:text-emerald-300 font-semibold text-[11px] shrink-0 self-start sm:self-auto bg-emerald-100 dark:bg-emerald-900/40 px-2.5 py-1 rounded-lg">
+                  {displayStudents.length} Students Tracked
+                </span>
+              </div>
+
+              {isToday && attStatus?.status === 'EXPIRED' && userRole === 'admin' && (
+                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                  <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200">
+                    <ShieldAlert size={16} className="text-amber-600 shrink-0" />
+                    <span>
+                      <strong>Administrator Schedule Override:</strong> Authorizes updating recorded attendance outside the regular schedule window ({attStatus?.schedule?.startTime} – {attStatus?.schedule?.endTime}). This action is logged to the security audit.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsAdminOverride(!isAdminOverride)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 transition-colors cursor-pointer ${
+                      isAdminOverride
+                        ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-xs'
+                        : 'bg-white dark:bg-[#1E293B] text-amber-800 dark:text-amber-300 border border-amber-300 hover:bg-amber-100'
+                    }`}
+                  >
+                    {isAdminOverride ? 'Override Enabled' : 'Enable Admin Override'}
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : isToday && attStatus?.status === 'EXPIRED' ? (
+            <div className="space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs">
+                <div className="flex items-center gap-2.5 text-rose-900 dark:text-rose-200">
+                  <Lock size={18} className="text-rose-600 dark:text-rose-400 shrink-0" />
+                  <div>
+                    <div className="font-bold flex items-center gap-2 flex-wrap">
+                      <span>Attendance Window Closed ({attStatus?.schedule?.startTime} – {attStatus?.schedule?.endTime})</span>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-200/80 dark:bg-rose-900/80 text-rose-900 dark:text-rose-200">
+                        Window Closed
+                      </span>
+                    </div>
+                    <span className="text-rose-700 dark:text-rose-300 block text-[11px] mt-0.5">
+                      The scheduled attendance window for <strong>{currentClass.name}</strong> on {selectedDate} closed at {attStatus?.schedule?.endTime} (Cambodia Time). Attendance submissions are locked.
+                    </span>
+                  </div>
+                </div>
+                <span className="text-rose-800 dark:text-rose-300 font-semibold text-[11px] shrink-0 self-start sm:self-auto bg-rose-100 dark:bg-rose-900/40 px-2.5 py-1 rounded-lg">
+                  Closed at {attStatus?.schedule?.endTime}
+                </span>
+              </div>
+
+              {userRole === 'admin' && (
+                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                  <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200">
+                    <ShieldAlert size={16} className="text-amber-600 shrink-0" />
+                    <span>
+                      <strong>Administrator Schedule Override:</strong> Authorizes recording attendance after the window has closed. This action is logged to the security audit.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsAdminOverride(!isAdminOverride)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 transition-colors cursor-pointer ${
+                      isAdminOverride
+                        ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-xs'
+                        : 'bg-white dark:bg-[#1E293B] text-amber-800 dark:text-amber-300 border border-amber-300 hover:bg-amber-100'
+                    }`}
+                  >
+                    {isAdminOverride ? 'Override Enabled' : 'Enable Admin Override'}
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : isToday && attStatus?.status === 'NOT_STARTED' ? (
+            <div className="space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs">
+                <div className="flex items-center gap-2.5 text-amber-900 dark:text-amber-200">
+                  <Clock size={18} className="text-amber-600 dark:text-amber-400 shrink-0" />
+                  <div>
+                    <div className="font-bold flex items-center gap-2 flex-wrap">
+                      <span>Attendance Window Not Yet Open ({attStatus?.schedule?.startTime} – {attStatus?.schedule?.endTime})</span>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-200/80 dark:bg-amber-900/80 text-amber-900 dark:text-amber-200">
+                        Not Started
+                      </span>
+                    </div>
+                    <span className="text-amber-700 dark:text-amber-300 block text-[11px] mt-0.5">
+                      This class is scheduled to begin at <strong>{attStatus?.schedule?.startTime}</strong> (Cambodia Time). Attendance tracking will open at {attStatus?.schedule?.startTime}.
+                    </span>
+                  </div>
+                </div>
+                <span className="text-amber-800 dark:text-amber-300 font-semibold text-[11px] shrink-0 self-start sm:self-auto bg-amber-100 dark:bg-amber-900/40 px-2.5 py-1 rounded-lg">
+                  Opens at {attStatus?.schedule?.startTime}
+                </span>
+              </div>
+
+              {userRole === 'admin' && (
+                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                  <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200">
+                    <ShieldAlert size={16} className="text-amber-600 shrink-0" />
+                    <span>
+                      <strong>Administrator Schedule Override:</strong> Authorizes early attendance recording before class start. This action is logged to the security audit.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsAdminOverride(!isAdminOverride)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 transition-colors cursor-pointer ${
+                      isAdminOverride
+                        ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-xs'
+                        : 'bg-white dark:bg-[#1E293B] text-amber-800 dark:text-amber-300 border border-amber-300 hover:bg-amber-100'
+                    }`}
+                  >
+                    {isAdminOverride ? 'Override Enabled' : 'Enable Admin Override'}
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : attStatus?.status === 'SCHEDULED_FUTURE' ? (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs">
+              <div className="flex items-center gap-2.5 text-indigo-900 dark:text-indigo-200">
+                <Clock size={18} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <div>
+                  <div className="font-bold flex items-center gap-2">
+                    <span>Future Scheduled Session ({selectedDate})</span>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-200/80 dark:bg-indigo-900/80 text-indigo-900 dark:text-indigo-200">
+                      Upcoming Date
+                    </span>
+                  </div>
+                  <span className="text-indigo-700 dark:text-indigo-300 block text-[11px] mt-0.5">
+                    Class is scheduled on {attStatus.schedule?.weekday}. You can mark and submit attendance for this upcoming session.
+                  </span>
+                </div>
+              </div>
+              <span className="text-indigo-800 dark:text-indigo-300 font-semibold text-[11px] shrink-0 self-start sm:self-auto bg-indigo-100 dark:bg-indigo-900/40 px-2.5 py-1 rounded-lg">
+                Ready for Submission
+              </span>
+            </div>
+          ) : attStatus?.status === 'NO_CLASS_TODAY' ? (
+            <div className="space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-100 dark:bg-[#1E293B] border border-slate-200 dark:border-[#29364D] text-xs">
+                <div className="flex items-center gap-2.5 text-slate-800 dark:text-[#CBD5E1]">
+                  <CalendarOff size={18} className="text-slate-500 shrink-0" />
+                  <div>
+                    <div className="font-bold flex items-center gap-2 flex-wrap">
+                      <span>No Class Scheduled ({attStatus.schedule?.weekday || selectedDate})</span>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 dark:bg-[#29364D] text-slate-700 dark:text-slate-300">
+                        Non-Scheduled Day
+                      </span>
+                    </div>
+                    <span className="text-slate-600 dark:text-slate-400 block text-[11px] mt-0.5">
+                      {currentClass.name} is not normally scheduled on <strong>{attStatus.schedule?.weekday}</strong>. Normal schedule: <strong>{attStatus.schedule?.days}</strong>.
+                    </span>
+                  </div>
+                </div>
+                <span className="text-slate-600 dark:text-slate-400 font-semibold text-[11px] shrink-0 self-start sm:self-auto bg-slate-200/70 dark:bg-[#29364D] px-2.5 py-1 rounded-lg">
+                  No Session
+                </span>
+              </div>
+
+              {userRole === 'admin' && (
+                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                  <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200">
+                    <ShieldAlert size={16} className="text-amber-600 shrink-0" />
+                    <span>
+                      <strong>Administrator Schedule Override:</strong> Authorizes recording attendance on a non-scheduled day. This action is logged to the security audit.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsAdminOverride(!isAdminOverride)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 transition-colors cursor-pointer ${
+                      isAdminOverride
+                        ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-xs'
+                        : 'bg-white dark:bg-[#1E293B] text-amber-800 dark:text-amber-300 border border-amber-300 hover:bg-amber-100'
+                    }`}
+                  >
+                    {isAdminOverride ? 'Override Enabled' : 'Enable Admin Override'}
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : attStatus?.status === 'PAST_UNRECORDED' ? (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs">
               <div className="flex items-center gap-2.5 text-amber-900 dark:text-amber-200">
                 <AlertCircle size={18} className="text-amber-600 dark:text-amber-400 shrink-0" />
                 <div>
                   <div className="font-bold flex items-center gap-2">
-                    <span>You are editing an existing attendance record for this date.</span>
+                    <span>Attendance Not Recorded for Past Date ({selectedDate})</span>
                     <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-200/80 dark:bg-amber-900/80 text-amber-900 dark:text-amber-200">
-                      Editing Existing Record
+                      Pending Record
                     </span>
                   </div>
                   <span className="text-amber-700 dark:text-amber-300 block text-[11px] mt-0.5">
-                    Originally recorded by <strong>{attStatus.recordedBy}</strong> ({attStatus.recordedAt}). Saving will update this record without creating duplicates.
+                    No attendance was submitted for this date yet. You can record and submit retrospective attendance now.
                   </span>
                 </div>
               </div>
-
-              <span className="text-amber-850 dark:text-amber-300 font-semibold text-[11px] shrink-0 self-start sm:self-auto bg-amber-100 dark:bg-amber-900/40 px-2.5 py-1 rounded-lg">
-                Record Locked for Today
-              </span>
-            </div>
-          ) : attStatus?.status === 'NO_CLASS_TODAY' ? (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs">
-              <div className="flex items-center gap-2.5 text-rose-900 dark:text-rose-200">
-                <CalendarOff size={18} className="text-rose-600 dark:text-rose-400 shrink-0" />
-                <div>
-                  <div className="font-bold">No Scheduled Class Today ({attStatus.schedule?.weekday}).</div>
-                  <span className="text-rose-700 dark:text-rose-300 block text-[11px] mt-0.5">
-                    {currentClass.name} is scheduled on <strong>{attStatus.schedule?.days}</strong>. Attendance tracking is disabled for non-teaching days.
-                  </span>
-                </div>
-              </div>
-              <span className="text-rose-700 dark:text-rose-300 font-bold text-[11px] shrink-0">
-                Non-Teaching Day
-              </span>
-            </div>
-          ) : attStatus?.status === 'NOT_STARTED' ? (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-xs">
-              <div className="flex items-center gap-2.5 text-sky-900 dark:text-sky-200">
-                <Clock size={18} className="text-sky-600 dark:text-sky-400 shrink-0" />
-                <div>
-                  <div className="font-bold">Class Has Not Started Yet.</div>
-                  <span className="text-sky-700 dark:text-sky-300 block text-[11px] mt-0.5">
-                    Class starts at {attStatus.schedule?.startTime}. Attendance window opens at {attStatus.schedule?.windowStartStr} (Cambodia time).
-                  </span>
-                </div>
-              </div>
-              <span className="text-sky-700 dark:text-sky-300 font-bold text-[11px] shrink-0">
-                Opens at {attStatus.schedule?.startTime}
-              </span>
-            </div>
-          ) : attStatus?.status === 'EXPIRED' ? (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-100 dark:bg-[#1E293B] border border-slate-200 dark:border-[#29364D] text-xs">
-              <div className="flex items-center gap-2.5 text-slate-800 dark:text-slate-200">
-                <Lock size={18} className="text-slate-500 shrink-0" />
-                <div>
-                  <div className="font-bold">Attendance Window Closed for this date.</div>
-                  <span className="text-slate-500 dark:text-slate-400 block text-[11px] mt-0.5">
-                    Attendance window ended at {attStatus.schedule?.windowEndStr} (60-minute grace period expired). New attendance creation is locked.
-                  </span>
-                </div>
-              </div>
-              <span className="text-slate-600 dark:text-slate-400 font-bold text-[11px] shrink-0">
-                Closed at {attStatus.schedule?.windowEndStr}
+              <span className="text-amber-800 dark:text-amber-300 font-semibold text-[11px] shrink-0 self-start sm:self-auto bg-amber-100 dark:bg-amber-900/40 px-2.5 py-1 rounded-lg">
+                Pending Submission
               </span>
             </div>
           ) : (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs">
               <div className="flex items-center gap-2 text-emerald-900 dark:text-emerald-200">
-                <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                <span className="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                 <span>
-                  <strong>Attendance Window Open:</strong> Active until {attStatus?.schedule?.windowEndStr} (Cambodia Time: {getCambodiaTime().timeString})
-                </span>
-                <span>•</span>
-                <span className="text-emerald-700 dark:text-emerald-300">
-                  Assigned Teacher: {currentTeacher?.name || currentClass.teacher}
+                  <strong>Attendance Window Open:</strong> {selectedDate} ({attStatus?.schedule?.startTime} – {attStatus?.schedule?.endTime} Cambodia Time) • Window closes at {attStatus?.schedule?.endTime}
                 </span>
               </div>
               <span className="text-emerald-700 dark:text-emerald-300 font-semibold text-[11px]">
-                Duplicate-Safe Lock Enabled
+                Ready to Record
               </span>
             </div>
           )}
@@ -898,20 +1212,32 @@ export const ClassAttendanceView = () => {
             <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
+                disabled={!canSubmit}
                 onClick={() => handleMarkAll('Present')}
-                className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
+                className={`px-3 py-1.5 rounded-lg border font-bold text-xs flex items-center gap-1 transition-colors ${
+                  !canSubmit
+                    ? 'bg-slate-100 dark:bg-[#1E293B] text-slate-400 dark:text-slate-500 border-slate-200 dark:border-[#29364D] cursor-not-allowed opacity-60'
+                    : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border-emerald-200 cursor-pointer'
+                }`}
+                title={!canSubmit ? (attStatus?.tooltip || 'Attendance window closed') : undefined}
               >
                 <CheckCircle2 size={13} />
-                <span>{t('attendance.mark_all_present')}</span>
+                <span>{t('attendance.mark_all_present', 'Mark All Present')}</span>
               </button>
 
               <button
                 type="button"
+                disabled={!canSubmit}
                 onClick={() => handleMarkAll('Absent')}
-                className="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
+                className={`px-3 py-1.5 rounded-lg border font-bold text-xs flex items-center gap-1 transition-colors ${
+                  !canSubmit
+                    ? 'bg-slate-100 dark:bg-[#1E293B] text-slate-400 dark:text-slate-500 border-slate-200 dark:border-[#29364D] cursor-not-allowed opacity-60'
+                    : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border-rose-200 cursor-pointer'
+                }`}
+                title={!canSubmit ? (attStatus?.tooltip || 'Attendance window closed') : undefined}
               >
                 <XCircle size={13} />
-                <span>{t('attendance.mark_all_absent')}</span>
+                <span>{t('attendance.mark_all_absent', 'Mark All Absent')}</span>
               </button>
 
               {/* Status Filter */}
@@ -946,7 +1272,14 @@ export const ClassAttendanceView = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-[#29364D] text-slate-800 dark:text-[#CBD5E1]">
-                {filteredStudents.length === 0 ? (
+                {isLoadingAttendance ? (
+                  <tr>
+                    <td colSpan={6} className="py-10 text-center text-slate-400 dark:text-[#64748B]">
+                      <Loader2 size={24} className="mx-auto text-indigo-600 animate-spin mb-2" />
+                      <p className="font-semibold text-xs">Loading class roster and attendance records from MySQL...</p>
+                    </td>
+                  </tr>
+                ) : filteredStudents.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-10 text-center text-slate-400 dark:text-[#64748B]">
                       <Users size={32} className="mx-auto text-slate-300 dark:text-slate-600 mb-2" />
@@ -1005,11 +1338,16 @@ export const ClassAttendanceView = () => {
                             {/* Present */}
                             <button
                               type="button"
+                              disabled={!canSubmit}
                               onClick={() => handleStatusChange(st.id, 'Present')}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
-                                currentStatus === 'Present'
-                                  ? 'bg-emerald-600 text-white shadow-xs ring-2 ring-emerald-500/20'
-                                  : 'bg-slate-100 dark:bg-[#1E293B] text-slate-600 dark:text-[#CBD5E1] hover:bg-emerald-50 hover:text-emerald-700'
+                              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+                                !canSubmit
+                                  ? currentStatus === 'Present'
+                                    ? 'bg-emerald-600 text-white opacity-80 cursor-not-allowed'
+                                    : 'bg-slate-100 dark:bg-[#1E293B] text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-50'
+                                  : currentStatus === 'Present'
+                                  ? 'bg-emerald-600 text-white shadow-xs ring-2 ring-emerald-500/20 cursor-pointer'
+                                  : 'bg-slate-100 dark:bg-[#1E293B] text-slate-600 dark:text-[#CBD5E1] hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer'
                               }`}
                             >
                               <CheckCircle2 size={13} />
@@ -1019,11 +1357,16 @@ export const ClassAttendanceView = () => {
                             {/* Late */}
                             <button
                               type="button"
+                              disabled={!canSubmit}
                               onClick={() => handleStatusChange(st.id, 'Late')}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
-                                currentStatus === 'Late'
-                                  ? 'bg-amber-600 text-white shadow-xs ring-2 ring-amber-500/20'
-                                  : 'bg-slate-100 dark:bg-[#1E293B] text-slate-600 dark:text-[#CBD5E1] hover:bg-amber-50 hover:text-amber-700'
+                              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+                                !canSubmit
+                                  ? currentStatus === 'Late'
+                                    ? 'bg-amber-600 text-white opacity-80 cursor-not-allowed'
+                                    : 'bg-slate-100 dark:bg-[#1E293B] text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-50'
+                                  : currentStatus === 'Late'
+                                  ? 'bg-amber-600 text-white shadow-xs ring-2 ring-amber-500/20 cursor-pointer'
+                                  : 'bg-slate-100 dark:bg-[#1E293B] text-slate-600 dark:text-[#CBD5E1] hover:bg-amber-50 hover:text-amber-700 cursor-pointer'
                               }`}
                             >
                               <Clock size={13} />
@@ -1033,11 +1376,16 @@ export const ClassAttendanceView = () => {
                             {/* Excused */}
                             <button
                               type="button"
+                              disabled={!canSubmit}
                               onClick={() => handleStatusChange(st.id, 'Excused')}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
-                                currentStatus === 'Excused'
-                                  ? 'bg-sky-600 text-white shadow-xs ring-2 ring-sky-500/20'
-                                  : 'bg-slate-100 dark:bg-[#1E293B] text-slate-600 dark:text-[#CBD5E1] hover:bg-sky-50 hover:text-sky-700'
+                              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+                                !canSubmit
+                                  ? currentStatus === 'Excused'
+                                    ? 'bg-sky-600 text-white opacity-80 cursor-not-allowed'
+                                    : 'bg-slate-100 dark:bg-[#1E293B] text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-50'
+                                  : currentStatus === 'Excused'
+                                  ? 'bg-sky-600 text-white shadow-xs ring-2 ring-sky-500/20 cursor-pointer'
+                                  : 'bg-slate-100 dark:bg-[#1E293B] text-slate-600 dark:text-[#CBD5E1] hover:bg-sky-50 hover:text-sky-700 cursor-pointer'
                               }`}
                             >
                               <ShieldCheck size={13} />
@@ -1047,11 +1395,16 @@ export const ClassAttendanceView = () => {
                             {/* Absent */}
                             <button
                               type="button"
+                              disabled={!canSubmit}
                               onClick={() => handleStatusChange(st.id, 'Absent')}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
-                                currentStatus === 'Absent'
-                                  ? 'bg-rose-600 text-white shadow-xs ring-2 ring-rose-500/20'
-                                  : 'bg-slate-100 dark:bg-[#1E293B] text-slate-600 dark:text-[#CBD5E1] hover:bg-rose-50 hover:text-rose-700'
+                              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+                                !canSubmit
+                                  ? currentStatus === 'Absent'
+                                    ? 'bg-rose-600 text-white opacity-80 cursor-not-allowed'
+                                    : 'bg-slate-100 dark:bg-[#1E293B] text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-50'
+                                  : currentStatus === 'Absent'
+                                  ? 'bg-rose-600 text-white shadow-xs ring-2 ring-rose-500/20 cursor-pointer'
+                                  : 'bg-slate-100 dark:bg-[#1E293B] text-slate-600 dark:text-[#CBD5E1] hover:bg-rose-50 hover:text-rose-700 cursor-pointer'
                               }`}
                             >
                               <XCircle size={13} />
@@ -1064,10 +1417,13 @@ export const ClassAttendanceView = () => {
                         <td className="py-3 px-3.5">
                           <input
                             type="text"
+                            disabled={!canSubmit}
                             value={studentRecord.remarks}
                             onChange={(e) => handleRemarksChange(st.id, e.target.value)}
                             placeholder={t('attendance.remarks_placeholder')}
-                            className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-[#29364D] bg-white dark:bg-[#1E293B] text-slate-800 dark:text-[#F8FAFC] placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
+                            className={`w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-[#29364D] bg-white dark:bg-[#1E293B] text-slate-800 dark:text-[#F8FAFC] placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-indigo-500 ${
+                              !canSubmit ? 'bg-slate-50 dark:bg-[#152033] text-slate-500 cursor-not-allowed' : ''
+                            }`}
                           />
                         </td>
 
@@ -1095,7 +1451,12 @@ export const ClassAttendanceView = () => {
 
           {/* Mobile Attendance Roll-Call Card List (<md) */}
           <div className="block md:hidden divide-y divide-slate-100 dark:divide-[#29364D]">
-            {filteredStudents.length === 0 ? (
+            {isLoadingAttendance ? (
+              <div className="py-10 text-center text-slate-400 dark:text-[#64748B]">
+                <Loader2 size={24} className="mx-auto text-indigo-600 animate-spin mb-2" />
+                <p className="font-semibold text-xs">Loading class roster and attendance records from MySQL...</p>
+              </div>
+            ) : filteredStudents.length === 0 ? (
               <div className="py-10 text-center text-slate-400 dark:text-[#64748B]">
                 <Users size={32} className="mx-auto text-slate-300 dark:text-slate-600 mb-2" />
                 <p className="font-semibold text-xs">No students match current search/filter.</p>
@@ -1155,11 +1516,16 @@ export const ClassAttendanceView = () => {
                     <div className="grid grid-cols-2 xs:grid-cols-4 gap-2">
                       <button
                         type="button"
+                        disabled={!canSubmit}
                         onClick={() => handleStatusChange(st.id, 'Present')}
-                        className={`min-h-[44px] px-2 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                          currentStatus === 'Present'
-                            ? 'bg-emerald-600 text-white shadow-xs ring-2 ring-emerald-500/30'
-                            : 'bg-slate-100 dark:bg-[#1E293B] text-slate-600 dark:text-[#CBD5E1] hover:bg-emerald-50 hover:text-emerald-700'
+                        className={`min-h-[44px] px-2 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                          !canSubmit
+                            ? currentStatus === 'Present'
+                              ? 'bg-emerald-600 text-white opacity-80 cursor-not-allowed'
+                              : 'bg-slate-100 dark:bg-[#1E293B] text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-50'
+                            : currentStatus === 'Present'
+                            ? 'bg-emerald-600 text-white shadow-xs ring-2 ring-emerald-500/30 cursor-pointer'
+                            : 'bg-slate-100 dark:bg-[#1E293B] text-slate-600 dark:text-[#CBD5E1] hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer'
                         }`}
                       >
                         <CheckCircle2 size={15} />
@@ -1168,11 +1534,16 @@ export const ClassAttendanceView = () => {
 
                       <button
                         type="button"
+                        disabled={!canSubmit}
                         onClick={() => handleStatusChange(st.id, 'Late')}
-                        className={`min-h-[44px] px-2 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                          currentStatus === 'Late'
-                            ? 'bg-amber-600 text-white shadow-xs ring-2 ring-amber-500/30'
-                            : 'bg-slate-100 dark:bg-[#1E293B] text-slate-600 dark:text-[#CBD5E1] hover:bg-amber-50 hover:text-amber-700'
+                        className={`min-h-[44px] px-2 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                          !canSubmit
+                            ? currentStatus === 'Late'
+                              ? 'bg-amber-600 text-white opacity-80 cursor-not-allowed'
+                              : 'bg-slate-100 dark:bg-[#1E293B] text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-50'
+                            : currentStatus === 'Late'
+                            ? 'bg-amber-600 text-white shadow-xs ring-2 ring-amber-500/30 cursor-pointer'
+                            : 'bg-slate-100 dark:bg-[#1E293B] text-slate-600 dark:text-[#CBD5E1] hover:bg-amber-50 hover:text-amber-700 cursor-pointer'
                         }`}
                       >
                         <Clock size={15} />
@@ -1181,11 +1552,16 @@ export const ClassAttendanceView = () => {
 
                       <button
                         type="button"
+                        disabled={!canSubmit}
                         onClick={() => handleStatusChange(st.id, 'Excused')}
-                        className={`min-h-[44px] px-2 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                          currentStatus === 'Excused'
-                            ? 'bg-sky-600 text-white shadow-xs ring-2 ring-sky-500/30'
-                            : 'bg-slate-100 dark:bg-[#1E293B] text-slate-600 dark:text-[#CBD5E1] hover:bg-sky-50 hover:text-sky-700'
+                        className={`min-h-[44px] px-2 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                          !canSubmit
+                            ? currentStatus === 'Excused'
+                              ? 'bg-sky-600 text-white opacity-80 cursor-not-allowed'
+                              : 'bg-slate-100 dark:bg-[#1E293B] text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-50'
+                            : currentStatus === 'Excused'
+                            ? 'bg-sky-600 text-white shadow-xs ring-2 ring-sky-500/30 cursor-pointer'
+                            : 'bg-slate-100 dark:bg-[#1E293B] text-slate-600 dark:text-[#CBD5E1] hover:bg-sky-50 hover:text-sky-700 cursor-pointer'
                         }`}
                       >
                         <ShieldCheck size={15} />
@@ -1194,11 +1570,16 @@ export const ClassAttendanceView = () => {
 
                       <button
                         type="button"
+                        disabled={!canSubmit}
                         onClick={() => handleStatusChange(st.id, 'Absent')}
-                        className={`min-h-[44px] px-2 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                          currentStatus === 'Absent'
-                            ? 'bg-rose-600 text-white shadow-xs ring-2 ring-rose-500/30'
-                            : 'bg-slate-100 dark:bg-[#1E293B] text-slate-600 dark:text-[#CBD5E1] hover:bg-rose-50 hover:text-rose-700'
+                        className={`min-h-[44px] px-2 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                          !canSubmit
+                            ? currentStatus === 'Absent'
+                              ? 'bg-rose-600 text-white opacity-80 cursor-not-allowed'
+                              : 'bg-slate-100 dark:bg-[#1E293B] text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-50'
+                            : currentStatus === 'Absent'
+                            ? 'bg-rose-600 text-white shadow-xs ring-2 ring-rose-500/30 cursor-pointer'
+                            : 'bg-slate-100 dark:bg-[#1E293B] text-slate-600 dark:text-[#CBD5E1] hover:bg-rose-50 hover:text-rose-700 cursor-pointer'
                         }`}
                       >
                         <XCircle size={15} />
@@ -1209,10 +1590,13 @@ export const ClassAttendanceView = () => {
                     {/* Remarks Input */}
                     <input
                       type="text"
+                      disabled={!canSubmit}
                       value={studentRecord.remarks}
                       onChange={(e) => handleRemarksChange(st.id, e.target.value)}
                       placeholder={t('attendance.remarks_placeholder')}
-                      className="w-full min-h-[40px] px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-[#29364D] bg-slate-50 dark:bg-[#1E293B] text-slate-800 dark:text-[#F8FAFC] placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-indigo-500"
+                      className={`w-full min-h-[40px] px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-[#29364D] bg-slate-50 dark:bg-[#1E293B] text-slate-800 dark:text-[#F8FAFC] placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-indigo-500 ${
+                        !canSubmit ? 'bg-slate-100 dark:bg-[#152033] text-slate-500 cursor-not-allowed' : ''
+                      }`}
                     />
                   </div>
                 );
@@ -1242,35 +1626,60 @@ export const ClassAttendanceView = () => {
 
             <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
               {hasUnsavedChanges && (
-                <span className="text-xs text-amber-600 dark:text-amber-400 font-semibold animate-pulse">
-                  Unsaved changes
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-amber-600 dark:text-amber-400 font-semibold animate-pulse">
+                    Unsaved changes
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleDiscardChanges}
+                    className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold cursor-pointer transition-colors flex items-center gap-1"
+                  >
+                    <RotateCcw size={12} />
+                    <span>Discard</span>
+                  </button>
+                </div>
               )}
 
               <button
                 type="button"
-                disabled={isSaving || (!attStatus?.canTrack && !attStatus?.canEdit)}
+                disabled={!canSubmit || isSaving || displayStudents.length === 0}
                 onClick={handleSaveAttendance}
+                title={!canSubmit ? (attStatus?.tooltip || 'Attendance window is closed') : undefined}
                 className={`w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-xl text-white font-bold text-xs shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                  attStatus?.hasExistingRecord
+                  !canSubmit
+                    ? 'bg-slate-400 hover:bg-slate-400 shadow-none'
+                    : isRecordedInDb
                     ? 'bg-amber-600 hover:bg-amber-700 shadow-amber-600/20'
                     : 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/20'
                 }`}
               >
-                <Save size={15} />
-                <span>
-                  {isSaving
-                    ? t('attendance.saving')
-                    : attStatus?.hasExistingRecord
-                    ? 'Update Existing Record'
-                    : attStatus?.status === 'NO_CLASS_TODAY'
-                    ? 'No Class Today'
-                    : attStatus?.status === 'NOT_STARTED'
-                    ? 'Class Not Started'
-                    : attStatus?.status === 'EXPIRED'
-                    ? 'Attendance Closed'
-                    : t('attendance.save_attendance_btn')}
-                </span>
+                {isSaving ? (
+                  <>
+                    <Loader2 size={15} className="animate-spin" />
+                    <span>{t('attendance.saving', 'Saving to MySQL...')}</span>
+                  </>
+                ) : !canSubmit ? (
+                  <>
+                    <Lock size={15} />
+                    <span>
+                      {attStatus?.status === 'NOT_STARTED'
+                        ? 'Not Yet Open'
+                        : attStatus?.status === 'EXPIRED'
+                        ? 'Window Closed'
+                        : 'Attendance Locked'}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Save size={15} />
+                    <span>
+                      {isRecordedInDb
+                        ? 'Update Saved Record'
+                        : t('attendance.save_attendance_btn', 'Save Attendance')}
+                    </span>
+                  </>
+                )}
               </button>
             </div>
           </div>
@@ -1292,7 +1701,7 @@ export const ClassAttendanceView = () => {
               </div>
 
               <span className="text-xs font-semibold text-slate-500">
-                {t('attendance.sessions_held')}: <strong>{numDisplay(classHistorySessions.length)}</strong>
+                {t('attendance.sessions_held')}: <strong>{numDisplay(displayHistorySessions.length)}</strong>
               </span>
             </div>
 
@@ -1312,14 +1721,23 @@ export const ClassAttendanceView = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-800">
-                  {classHistorySessions.length === 0 ? (
+                  {isLoadingHistory ? (
+                    <tr>
+                      <td colSpan={9} className="py-8 text-center text-slate-400 font-medium">
+                        <div className="flex items-center justify-center gap-2">
+                          <Loader2 size={16} className="animate-spin text-indigo-600" />
+                          <span>Loading attendance history from MySQL...</span>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : displayHistorySessions.length === 0 ? (
                     <tr>
                       <td colSpan={9} className="py-8 text-center text-slate-400 font-medium">
                         {t('attendance.no_history_records')}
                       </td>
                     </tr>
                   ) : (
-                    classHistorySessions.map((session) => (
+                    displayHistorySessions.map((session) => (
                       <tr key={session.date} className="hover:bg-slate-50 transition-colors">
                         <td className="py-3 px-4 font-bold text-slate-900">
                           {lang === 'km' ? toKhmerDigits(session.date) : session.date}

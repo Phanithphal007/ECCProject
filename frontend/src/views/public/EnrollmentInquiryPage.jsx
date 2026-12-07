@@ -1,18 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useLocation, Link } from 'react-router-dom';
-import { 
-  GraduationCap, 
-  Send, 
-  CheckCircle2, 
-  Calendar, 
-  Clock, 
-  BookOpen, 
-  User, 
-  Phone, 
-  Mail, 
-  Sparkles,
-  ArrowRight,
-  ShieldCheck
+import {
+  GraduationCap,
+  Send,
+  CheckCircle2,
+  BookOpen,
+  User,
+  ShieldCheck,
 } from 'lucide-react';
 import { courseService } from '../../services/courseService';
 
@@ -22,6 +16,7 @@ export const EnrollmentInquiryPage = () => {
   const [loadingCourses, setLoadingCourses] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [inquiryResult, setInquiryResult] = useState(null);
+  const [submitError, setSubmitError] = useState(null);
 
   const [formData, setFormData] = useState({
     parentName: '',
@@ -38,14 +33,15 @@ export const EnrollmentInquiryPage = () => {
   useEffect(() => {
     const fetchCourses = async () => {
       try {
-        const list = await courseService.getCourses();
+        const raw = await courseService.getCourses();
+        const list = Array.isArray(raw) ? raw : (Array.isArray(raw?.data) ? raw.data : []);
         setCourses(list);
         
         // Check query param
         const params = new URLSearchParams(location.search);
         const queryCourse = params.get('course');
         if (queryCourse) {
-          const match = list.find((c) => c.name.toLowerCase() === queryCourse.toLowerCase() || c.slug === queryCourse);
+          const match = list.find((c) => c && (c.name?.toLowerCase() === queryCourse.toLowerCase() || c.slug === queryCourse));
           if (match) {
             setFormData((prev) => ({ ...prev, courseName: match.name }));
           } else {
@@ -53,9 +49,13 @@ export const EnrollmentInquiryPage = () => {
           }
         } else if (list.length > 0) {
           setFormData((prev) => ({ ...prev, courseName: list[0].name }));
+        } else {
+          setFormData((prev) => ({ ...prev, courseName: prev.courseName || 'General English Program' }));
         }
       } catch (err) {
         console.error('Failed to load courses for enrollment', err);
+        setCourses([]);
+        setFormData((prev) => ({ ...prev, courseName: prev.courseName || 'General English Program' }));
       } finally {
         setLoadingCourses(false);
       }
@@ -66,11 +66,21 @@ export const EnrollmentInquiryPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
+    setSubmitError(null);
     try {
       const res = await courseService.submitEnrollmentInquiry(formData);
-      setInquiryResult(res);
+      if (res && res.success === false) {
+        throw new Error(res.error || res.message || 'Could not submit inquiry. Please check your details and try again.');
+      }
+      const result = res?.data || res;
+      setInquiryResult({
+        ...result,
+        inquiryId: result?.inquiryId || res?.inquiryId || 'INQ-SUCCESS',
+        message: result?.message || res?.message || 'Your inquiry has been successfully received by our academic team.'
+      });
     } catch (err) {
       console.error('Enrollment submission error', err);
+      setSubmitError(err?.response?.data?.error || err?.response?.data?.message || err?.message || 'Unable to submit your application right now. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -87,12 +97,17 @@ export const EnrollmentInquiryPage = () => {
           Apply for Course Admission
         </h1>
         <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
-          Submit your child&apos;s details to reserve a seat and schedule a complimentary 20-minute English placement test at our campus.
+          Submit student details below to inquire about enrollment, class schedules, and English level placement with our academic office.
         </p>
       </section>
 
       {/* 2. Main Form or Result Card */}
       <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        {submitError && !inquiryResult && (
+          <div className="mb-6 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs sm:text-sm text-rose-800 dark:text-rose-200 font-medium">
+            {submitError}
+          </div>
+        )}
         {inquiryResult ? (
           <div className="p-8 sm:p-12 rounded-3xl bg-white dark:bg-[#111C32] border-2 border-emerald-500/30 shadow-xl space-y-6 text-center">
             <div className="w-20 h-20 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 mx-auto flex items-center justify-center">
@@ -141,9 +156,9 @@ export const EnrollmentInquiryPage = () => {
                 Next Steps for Parents:
               </span>
               <ul className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 list-disc list-inside">
-                <li>Our academic advisor will call you within 24 hours to confirm appointment time.</li>
-                <li>Bring your child to ECC Campus for the 20-minute fun oral and literacy test.</li>
-                <li>Receive customized level placement and class schedule options.</li>
+                <li>Our academic office reviews your enrollment inquiry and preferred study shift.</li>
+                <li>We will contact you using your provided phone number to discuss placement and schedule options.</li>
+                <li>Once confirmed, student enrollment and portal access are set up in ECC EduManage.</li>
               </ul>
             </div>
 
@@ -292,11 +307,17 @@ export const EnrollmentInquiryPage = () => {
                       onChange={(e) => setFormData({ ...formData, courseName: e.target.value })}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-[#0B1120] text-slate-900 dark:text-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     >
-                      {courses.map((c) => (
-                        <option key={c.id} value={c.name}>
-                          {c.name} (${c.monthlyPrice}/mo)
-                        </option>
-                      ))}
+                      {loadingCourses ? (
+                        <option value={formData.courseName || 'General English Program'}>Loading courses...</option>
+                      ) : Array.isArray(courses) && courses.length > 0 ? (
+                        courses.map((c) => (
+                          <option key={c.id} value={c.name}>
+                            {c.name} (${c.monthlyPrice}/mo)
+                          </option>
+                        ))
+                      ) : (
+                        <option value="General English Program">General English Program</option>
+                      )}
                     </select>
                   </div>
 
@@ -361,12 +382,12 @@ export const EnrollmentInquiryPage = () => {
                     <span>Submitting Application...</span>
                   ) : (
                     <>
-                      <Send size={15} /> Submit Enrollment & Book Free Placement Test
+                      <Send size={15} /> Submit Enrollment Inquiry
                     </>
                   )}
                 </button>
                 <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 mt-3">
-                  <ShieldCheck size={14} className="text-emerald-500" /> No commitment required. Placement test is 100% free.
+                  <ShieldCheck size={14} className="text-emerald-500" /> Submitting an inquiry carries no obligation.
                 </div>
               </div>
             </form>

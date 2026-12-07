@@ -15,23 +15,29 @@ import {
   CreditCard
 } from 'lucide-react';
 import { courseService } from '../../services/courseService';
+import { publicAsset, ECC_MEDIA } from '../../utils/publicAsset';
 
 export const CourseDetailsPage = () => {
   const { id } = useParams();
   const [course, setCourse] = useState(null);
   const [loading, setLoading] = useState(true);
   const [relatedCourses, setRelatedCourses] = useState([]);
+  const fallbackCourseImage = publicAsset(ECC_MEDIA.classroomLearning01.path);
 
   useEffect(() => {
     const fetchCourse = async () => {
       setLoading(true);
       try {
         const found = await courseService.getCourseById(id);
-        setCourse(found);
+        const courseData = (found?.data && typeof found.data === 'object' && !Array.isArray(found.data)) ? found.data : found;
+        setCourse(courseData);
+        
         const all = await courseService.getCourses();
-        setRelatedCourses(all.filter((c) => c.id !== found?.id && c.slug !== found?.slug).slice(0, 3));
+        const allList = Array.isArray(all) ? all : (Array.isArray(all?.data) ? all.data : []);
+        setRelatedCourses(allList.filter((c) => c && c.id !== courseData?.id && c.slug !== courseData?.slug).slice(0, 3));
       } catch (err) {
         console.error('Failed to get course details', err);
+        setCourse(null);
       } finally {
         setLoading(false);
       }
@@ -135,10 +141,16 @@ export const CourseDetailsPage = () => {
             </div>
 
             {/* Course Image */}
-            <div className="rounded-3xl overflow-hidden shadow-lg border border-slate-200/80 dark:border-[#29364D] h-72 sm:h-96">
+            <div className="rounded-3xl overflow-hidden shadow-lg border border-slate-200/80 dark:border-[#29364D] aspect-[16/9] bg-slate-100 dark:bg-slate-800">
               <img 
-                src={course.image} 
+                src={course.image || fallbackCourseImage} 
                 alt={course.name} 
+                loading="lazy"
+                decoding="async"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = fallbackCourseImage;
+                }}
                 className="w-full h-full object-cover" 
               />
             </div>
@@ -197,35 +209,35 @@ export const CourseDetailsPage = () => {
               <div className="space-y-3 text-xs text-slate-600 dark:text-slate-300">
                 <div className="flex items-center gap-2">
                   <ShieldCheck size={16} className="text-emerald-500 shrink-0" />
-                  <span>Certified native & qualified Cambodian teachers</span>
+                  <span>Structured lessons with regular teacher feedback</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CreditCard size={16} className="text-emerald-500 shrink-0" />
-                  <span>Pay monthly or quarterly via Bakong KHQR / ABA</span>
+                  <span>Digital billing and progress tracking via ECC EduManage</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Users size={16} className="text-emerald-500 shrink-0" />
-                  <span>Small classroom cohort: 12-16 students max</span>
+                  <span>Focused classes organized by level and schedule</span>
                 </div>
               </div>
 
               <div className="space-y-2 pt-2">
                 <Link 
                   to={`/enrollment?course=${encodeURIComponent(course.name)}`}
-                  className="w-full py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm text-center block shadow-lg shadow-indigo-500/20 transition-all"
+                  className="w-full min-h-[44px] py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm text-center block shadow-lg shadow-indigo-500/20 transition-colors"
                 >
-                  Apply & Enroll in this Course
+                  Apply &amp; Enroll in this Course
                 </Link>
                 <Link 
                   to="/contact"
-                  className="w-full py-3 px-4 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs text-center block transition-all"
+                  className="w-full min-h-[44px] py-3 px-4 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs text-center block transition-colors"
                 >
-                  Inquire by Phone / Telegram
+                  Contact ECC Office
                 </Link>
               </div>
 
               <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed text-center">
-                Need a student placement test? Free evaluations are held Monday through Saturday at our Phnom Penh campus.
+                Submit an online enrollment inquiry and our academic office will assist with class placement and schedules.
               </div>
             </div>
           </div>
@@ -242,7 +254,7 @@ export const CourseDetailsPage = () => {
             </Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {relatedCourses.map((rc) => (
+            {(Array.isArray(relatedCourses) ? relatedCourses : []).map((rc) => (
               <Link 
                 key={rc.id}
                 to={`/courses/${rc.slug || rc.id}`}

@@ -1,9 +1,8 @@
-// Cute Cartoon Student Avatars (DiceBear 9.x Adventurer style)
-// High-quality SVG avatars rendered on-the-fly via HTTPS.
-// No image files stored locally on project or hosting.
+// Student Avatar & Photo Constants
+// Preserves historical avatars and provides optimized thumbnail helpers for real photos
 
 export const CARTOON_AVATAR_PRESETS = [
-  // Boys (15 diverse cartoon student avatars)
+  // Boys (15 diverse historical cartoon student avatars)
   { id: 'b1', name: 'Leo', gender: 'boy', url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=Leo' },
   { id: 'b2', name: 'Oliver', gender: 'boy', url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=Oliver' },
   { id: 'b3', name: 'Felix', gender: 'boy', url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=Felix' },
@@ -20,7 +19,7 @@ export const CARTOON_AVATAR_PRESETS = [
   { id: 'b14', name: 'Arthur', gender: 'boy', url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=Arthur' },
   { id: 'b15', name: 'Daniel', gender: 'boy', url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=Daniel' },
 
-  // Girls (15 diverse cartoon student avatars)
+  // Girls (15 diverse historical cartoon student avatars)
   { id: 'g1', name: 'Mia', gender: 'girl', url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=Mia' },
   { id: 'g2', name: 'Chloe', gender: 'girl', url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=Chloe' },
   { id: 'g3', name: 'Zoe', gender: 'girl', url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=Zoe' },
@@ -38,7 +37,7 @@ export const CARTOON_AVATAR_PRESETS = [
   { id: 'g15', name: 'Bella', gender: 'girl', url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=Bella' }
 ];
 
-// Clean neutral default profile placeholder when no avatar is selected
+// Clean neutral silhouette placeholder when no photo is provided
 export const DEFAULT_STUDENT_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23EEF2F6'/%3E%3Ccircle cx='50' cy='38' r='18' fill='%2394A3B8'/%3E%3Cpath d='M22 84c0-15.464 12.536-28 28-28s28 12.536 28 28' fill='%2394A3B8'/%3E%3C/svg%3E";
 
 /**
@@ -51,3 +50,23 @@ export const getStudentAvatarUrl = (avatar) => {
   return DEFAULT_STUDENT_AVATAR;
 };
 
+/**
+ * Returns an optimized thumbnail URL (face-cropped when on Cloudinary).
+ */
+export const getStudentThumbnailUrl = (avatarUrl, width = 150, height = 150) => {
+  if (!avatarUrl || typeof avatarUrl !== 'string') {
+    return DEFAULT_STUDENT_AVATAR;
+  }
+  const trimmed = avatarUrl.trim();
+  if (!trimmed) {
+    return DEFAULT_STUDENT_AVATAR;
+  }
+
+  // Inject Cloudinary face crop & auto optimization
+  if (trimmed.includes('res.cloudinary.com') && trimmed.includes('/image/upload/') && !trimmed.includes('c_thumb')) {
+    const transform = `c_thumb,w_${width},h_${height},g_face,q_auto,f_auto/`;
+    return trimmed.replace('/image/upload/', `/image/upload/${transform}`);
+  }
+
+  return trimmed;
+};

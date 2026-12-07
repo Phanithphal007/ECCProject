@@ -12,15 +12,16 @@ import {
   Clock,
   MapPin,
   BookOpen,
-  Camera,
-  RefreshCw,
   Users,
-  AlertTriangle
+  AlertTriangle,
+  Lock,
+  DollarSign
 } from 'lucide-react';
 import { useApp } from '../context/useApp';
 import { toKhmerDigits, formatSchedule } from '../utils/formatters';
-import { generateSixDigitStudentId, isValidStudentId, getOfficialStudentId } from '../utils/studentId';
-import StudentAvatarPicker from './StudentAvatarPicker';
+import { generateProposedStudentId, isValidStudentId, getOfficialStudentId } from '../utils/studentId';
+import StudentProfilePhotoUpload from './StudentProfilePhotoUpload';
+import { StudentService, ClassService } from '../services/api';
 
 const AddStudentModalContent = ({ onClose }) => {
   const { t, i18n } = useTranslation();
@@ -35,13 +36,13 @@ const AddStudentModalContent = ({ onClose }) => {
     addToast
   } = useApp();
 
-  // Form states initialized freshly on mount with a unique 6-digit numeric Student ID
+  // Form states initialized freshly on mount with the proposed official Student ID (YYYYNNNN)
   const [selectedClassId, setSelectedClassId] = useState('');
   const [classDropdownOpen, setClassDropdownOpen] = useState(false);
   const [classSearchTerm, setClassSearchTerm] = useState('');
   const dropdownRef = useRef(null);
 
-  const [studentId] = useState(() => generateSixDigitStudentId(students));
+  const [studentId, setStudentId] = useState(() => generateProposedStudentId(students));
   const [name, setName] = useState('');
   const [khmerName, setKhmerName] = useState('');
   const [gender, setGender] = useState('Male');
@@ -51,14 +52,46 @@ const AddStudentModalContent = ({ onClose }) => {
   const [studentPhone, setStudentPhone] = useState('');
   const [address, setAddress] = useState('');
   const [academicRemarks, setAcademicRemarks] = useState('');
-  const [avatar, setAvatar] = useState('');
-  const [customAvatar, setCustomAvatar] = useState('');
-  const [showCustomAvatarInput, setShowCustomAvatarInput] = useState(false);
+  const [avatar, setAvatar] = useState(null);
   const [status, setStatus] = useState('Active');
-  const [paymentStatus, setPaymentStatus] = useState('Unpaid');
-  const [paidAmount, setPaidAmount] = useState('50');
+  // Student Tuition & Fees (auto-filled from selected class, with optional authorized override)
+  const [classPricingLoaded, setClassPricingLoaded] = useState(null);
+  const [tuitionFee, setTuitionFee] = useState('');
+  const [bookFee, setBookFee] = useState('0');
+  const [registrationFee, setRegistrationFee] = useState('0');
+  const [otherFee, setOtherFee] = useState('0');
+  const [feeDiscount, setFeeDiscount] = useState('0');
+  const [feeCurrency, setFeeCurrency] = useState('USD');
+  const [feePeriod, setFeePeriod] = useState('Per Term');
+  const [pricingSource, setPricingSource] = useState('class_default');
+  // Optional Initial Payment During Registration (unchecked by default — never invents payments)
+  const [recordInitialPayment, setRecordInitialPayment] = useState(false);
+  const [initialPaymentAmount, setInitialPaymentAmount] = useState('');
+  const [initialPaymentMethod, setInitialPaymentMethod] = useState('Cash');
+  const [initialPayerName, setInitialPayerName] = useState('');
+  const [initialPaymentDate, setInitialPaymentDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [initialReferenceNo, setInitialReferenceNo] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [errors, setErrors] = useState({});
+
+  // Query server for the authoritative next proposed Student ID (YYYYNNNN)
+  useEffect(() => {
+    let isMounted = true;
+    StudentService.getNextId()
+      .then((res) => {
+        const propId = res?.data?.proposedStudentId || res?.proposedStudentId;
+        if (isMounted && propId) {
+          setStudentId(propId);
+        }
+      })
+      .catch(() => {
+        // Fallback already populated via generateProposedStudentId(students)
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [students]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -96,6 +129,63 @@ const AddStudentModalContent = ({ onClose }) => {
     return classes.find((c) => c.id === selectedClassId) || null;
   }, [classes, selectedClassId]);
 
+  // Fetch authoritative class pricing from backend whenever class selection changes
+  useEffect(() => {
+    if (!selectedClassId) {
+      setClassPricingLoaded(null);
+      return;
+    }
+    let cancelled = false;
+    ClassService.getPricing(selectedClassId)
+      .then((res) => {
+        if (cancelled) return;
+        const p = res?.data;
+        if (p) {
+          setClassPricingLoaded(p);
+          setTuitionFee(p.tuitionFee !== null && p.tuitionFee !== undefined ? String(p.tuitionFee) : '');
+          setBookFee(String(p.bookFee ?? 0));
+          setRegistrationFee(String(p.registrationFee ?? 0));
+          setOtherFee(String(p.otherFee ?? 0));
+          setFeeDiscount('0');
+          setFeeCurrency(p.feeCurrency || 'USD');
+          setFeePeriod(p.feePeriod || 'Per Term');
+          setPricingSource('class_default');
+        }
+      })
+      .catch(() => {
+        if (cancelled || !selectedClass) return;
+        const hasT = selectedClass.tuitionFee !== null && selectedClass.tuitionFee !== undefined;
+        setClassPricingLoaded({
+          pricingConfigured: hasT,
+          tuitionFee: hasT ? selectedClass.tuitionFee : null,
+          bookFee: selectedClass.bookFee ?? 0,
+          registrationFee: selectedClass.registrationFee ?? 0,
+          otherFee: selectedClass.otherFee ?? 0,
+          feeCurrency: selectedClass.feeCurrency || 'USD',
+          feePeriod: selectedClass.feePeriod || 'Per Term'
+        });
+        setTuitionFee(hasT ? String(selectedClass.tuitionFee) : '');
+        setBookFee(String(selectedClass.bookFee ?? 0));
+        setRegistrationFee(String(selectedClass.registrationFee ?? 0));
+        setOtherFee(String(selectedClass.otherFee ?? 0));
+        setFeeCurrency(selectedClass.feeCurrency || 'USD');
+        setFeePeriod(selectedClass.feePeriod || 'Per Term');
+        setPricingSource('class_default');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedClassId, selectedClass]);
+
+  const proposedNetPayable = useMemo(() => {
+    const tVal = parseFloat(tuitionFee) || 0;
+    const bVal = parseFloat(bookFee) || 0;
+    const rVal = parseFloat(registrationFee) || 0;
+    const oVal = parseFloat(otherFee) || 0;
+    const dVal = parseFloat(feeDiscount) || 0;
+    return Math.max(0, Math.round((tVal + bVal + rVal + oVal - dVal) * 100) / 100);
+  }, [tuitionFee, bookFee, registrationFee, otherFee, feeDiscount]);
+
   // Calculated metrics for selected class
   const classMetrics = useMemo(() => {
     if (!selectedClass) return null;
@@ -115,10 +205,6 @@ const AddStudentModalContent = ({ onClose }) => {
     };
   }, [selectedClass]);
 
-  const handleRegenerateId = () => {
-    setStudentId(generateStudentId());
-  };
-
   const validate = () => {
     const errs = {};
     if (!selectedClassId) {
@@ -137,7 +223,7 @@ const AddStudentModalContent = ({ onClose }) => {
     return Object.keys(errs).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
 
@@ -167,7 +253,7 @@ const AddStudentModalContent = ({ onClose }) => {
       addToast({
         type: 'error',
         title: 'Invalid Student ID',
-        message: 'Official Student ID must be exactly 6 numeric digits.'
+        message: 'Official Student ID must be in valid format (e.g. 20260747).'
       });
       return;
     }
@@ -176,12 +262,35 @@ const AddStudentModalContent = ({ onClose }) => {
       addToast({
         type: 'error',
         title: 'Duplicate Student ID',
-        message: 'This 6-digit Student ID is already assigned. Please close and re-open to generate a new one.'
+        message: 'This Student ID is already assigned. Please close and re-open to refresh the proposed ID.'
       });
       return;
     }
 
+    const parsedTuition = tuitionFee === '' ? 0 : parseFloat(tuitionFee);
+    const parsedBook = parseFloat(bookFee) || 0;
+    const parsedReg = parseFloat(registrationFee) || 0;
+    const parsedOther = parseFloat(otherFee) || 0;
+    const parsedDisc = parseFloat(feeDiscount) || 0;
+    if (parsedTuition < 0 || parsedBook < 0 || parsedReg < 0 || parsedOther < 0 || parsedDisc < 0) {
+      addToast({ type: 'error', title: 'Invalid Fees', message: 'Tuition and fee amounts cannot be negative.' });
+      return;
+    }
+
+    if (recordInitialPayment) {
+      const initAmt = parseFloat(initialPaymentAmount);
+      if (isNaN(initAmt) || initAmt <= 0) {
+        addToast({ type: 'error', title: 'Invalid Initial Payment', message: 'Enter a valid positive initial payment amount.' });
+        return;
+      }
+      if (proposedNetPayable > 0 && initAmt > proposedNetPayable + 0.001) {
+        addToast({ type: 'error', title: 'Overpayment Blocked', message: `Initial payment cannot exceed net payable ($${proposedNetPayable.toFixed(2)}).` });
+        return;
+      }
+    }
+
     const studentData = {
+      id: `STU-${studentId}`,
       studentId,
       studentCode: studentId,
       student_code: studentId,
@@ -189,7 +298,7 @@ const AddStudentModalContent = ({ onClose }) => {
       khmerName: khmerName.trim() || null,
       gender,
       dob: dob || null,
-      avatar: (showCustomAvatarInput && customAvatar.trim()) ? customAvatar.trim() : (avatar && avatar.trim() ? avatar.trim() : null),
+      avatar: (avatar && typeof avatar === 'string' && avatar.trim()) ? avatar.trim() : null,
       guardianName: guardianName.trim(),
       guardianPhone: guardianPhone.trim(),
       studentPhone: studentPhone.trim() || null,
@@ -203,13 +312,32 @@ const AddStudentModalContent = ({ onClose }) => {
       teacher: selectedClass.teacher,
       joinDate: new Date().toISOString().slice(0, 10),
       attendanceRate: 100,
-      tuitionStatus: paymentStatus,
-      paymentStatus: paymentStatus,
-      paidAmount: paymentStatus === 'Partial' ? (parseFloat(paidAmount) || 50) : (paymentStatus === 'Paid' ? 100 : 0)
+      tuitionFee: parsedTuition,
+      bookFee: parsedBook,
+      registrationFee: parsedReg,
+      otherFee: parsedOther,
+      discount: parsedDisc,
+      feeCurrency,
+      feePeriod,
+      pricingSource,
+      recordInitialPayment,
+      initialPaymentAmount: recordInitialPayment ? (parseFloat(initialPaymentAmount) || 0) : 0,
+      initialPaymentMethod,
+      initialPaymentDate,
+      initialPayerName: initialPayerName.trim() || guardianName.trim() || name.trim(),
+      initialReferenceNo: initialReferenceNo.trim()
     };
 
-    registerAndEnrollStudent(studentData, selectedClass.id);
-    onClose();
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      await registerAndEnrollStudent(studentData, selectedClass.id);
+      onClose();
+    } catch {
+      // Toast already handled by context
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -527,16 +655,19 @@ const AddStudentModalContent = ({ onClose }) => {
                   {t('students.form_student_id', 'Student ID')}
                 </label>
                 <div className="flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    value={studentId}
-                    readOnly
-                    aria-readonly="true"
-                    title={t('students.official_id_readonly', 'Official 6-digit numeric Student ID (system-generated)')}
-                    className="flex-1 font-mono font-bold px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#111C32] text-indigo-600 dark:text-indigo-400 border border-slate-300 dark:border-[#29364D] text-xs focus:outline-hidden cursor-not-allowed select-all"
-                  />
-                  <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-1 rounded border border-emerald-200 dark:border-emerald-800">
-                    6-digit
+                  <div className="relative flex-1">
+                    <input
+                      type="text"
+                      value={studentId}
+                      readOnly
+                      aria-readonly="true"
+                      title={t('students.official_id_readonly', 'Official Student ID (auto-generated by system)')}
+                      className="w-full font-mono font-bold pl-7 pr-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#111C32] text-indigo-600 dark:text-indigo-400 border border-slate-300 dark:border-[#29364D] text-xs focus:outline-hidden cursor-not-allowed select-all"
+                    />
+                    <Lock size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+                  </div>
+                  <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-1 rounded border border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
+                    {t('students.auto_generated_id_badge', 'Auto-generated')}
                   </span>
                 </div>
               </div>
@@ -558,69 +689,23 @@ const AddStudentModalContent = ({ onClose }) => {
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block font-bold text-slate-700 dark:text-[#CBD5E1]">
-                    {t('students.payment_status', 'Payment Status')}
+                    {t('students.payment_status', 'Derived Payment Status')}
                   </label>
-                  <span className={`text-[10px] font-semibold px-1.5 py-0.2 rounded border inline-flex items-center gap-1 ${
-                    paymentStatus === 'Paid'
-                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-                      : paymentStatus === 'Partial'
-                      ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                      : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border-rose-200 dark:border-rose-800'
-                  }`}>
-                    <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                    {paymentStatus}
+                </div>
+                <div className="px-3 py-2 rounded-lg bg-white dark:bg-[#111C32] border border-slate-200 dark:border-[#29364D] text-xs flex items-center justify-between">
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">
+                    {recordInitialPayment && (parseFloat(initialPaymentAmount) || 0) >= proposedNetPayable && proposedNetPayable > 0
+                      ? 'Paid (Initial Payment)'
+                      : recordInitialPayment && (parseFloat(initialPaymentAmount) || 0) > 0
+                        ? 'Partial (Initial Payment)'
+                        : proposedNetPayable > 0
+                          ? 'Unpaid'
+                          : 'No Charge'}
+                  </span>
+                  <span className="font-mono text-[11px] text-indigo-600 dark:text-indigo-400 font-bold">
+                    {feeCurrency === 'KHR' ? '៛' : '$'}{proposedNetPayable.toFixed(2)}
                   </span>
                 </div>
-                <div className="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800/80">
-                  <button
-                    type="button"
-                    onClick={() => setPaymentStatus('Unpaid')}
-                    className={`py-1 px-1.5 rounded-md text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1 ${
-                      paymentStatus === 'Unpaid'
-                        ? 'bg-rose-600 text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    <span>Unpaid</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPaymentStatus('Partial')}
-                    className={`py-1 px-1.5 rounded-md text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1 ${
-                      paymentStatus === 'Partial'
-                        ? 'bg-amber-500 text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    <span>Partial</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPaymentStatus('Paid')}
-                    className={`py-1 px-1.5 rounded-md text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1 ${
-                      paymentStatus === 'Paid'
-                        ? 'bg-emerald-600 text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    <span>Paid</span>
-                  </button>
-                </div>
-
-                {paymentStatus === 'Partial' && (
-                  <div className="mt-2 flex items-center gap-2">
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">Initial Deposit ($):</span>
-                    <input
-                      type="number"
-                      min="1"
-                      max="100"
-                      value={paidAmount}
-                      onChange={(e) => setPaidAmount(e.target.value)}
-                      className="w-20 px-2 py-0.5 rounded-md border border-amber-300 dark:border-amber-700 bg-amber-50/50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 text-xs font-semibold focus:outline-hidden"
-                    />
-                    <span className="text-[10px] text-slate-400">Balance: ${Math.max(0, 100 - (parseFloat(paidAmount) || 0))}</span>
-                  </div>
-                )}
               </div>
             </div>
 
@@ -692,14 +777,10 @@ const AddStudentModalContent = ({ onClose }) => {
               </div>
             </div>
 
-            {/* Student Avatar / Photo Selection */}
-            <StudentAvatarPicker
+            {/* Student Profile Photo Upload */}
+            <StudentProfilePhotoUpload
               value={avatar}
               onChange={setAvatar}
-              customAvatar={customAvatar}
-              onCustomAvatarChange={setCustomAvatar}
-              showCustomInput={showCustomAvatarInput}
-              onToggleCustomInput={setShowCustomAvatarInput}
             />
 
             {/* Parent / Guardian Information */}
@@ -780,6 +861,177 @@ const AddStudentModalContent = ({ onClose }) => {
               </div>
             </div>
 
+            {/* Student Tuition & Fees (Auto-filled from Selected Class + Optional Initial Payment) */}
+            {selectedClass && (
+              <div className="p-3.5 rounded-xl bg-indigo-50/40 dark:bg-indigo-950/20 border border-indigo-200/80 dark:border-indigo-900/60 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-bold text-slate-800 dark:text-[#F8FAFC] text-[11px] uppercase tracking-wider flex items-center gap-1.5">
+                    <DollarSign size={13} className="text-emerald-600 dark:text-emerald-400" />
+                    <span>Student Tuition &amp; Fees ({feePeriod} • {feeCurrency})</span>
+                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                      pricingSource === 'student_override'
+                        ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                        : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
+                    }`}>
+                      {pricingSource === 'student_override' ? 'Student-Specific Override' : 'Class Default'}
+                    </span>
+                    <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                      Net: {feeCurrency === 'KHR' ? '៛' : '$'}{proposedNetPayable.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+
+                {classPricingLoaded && !classPricingLoaded.pricingConfigured && tuitionFee === '' && (
+                  <p className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1.5 rounded-lg border border-amber-200 dark:border-amber-800">
+                    Class tuition has not been configured. Enter an explicit student-specific fee below if permitted.
+                  </p>
+                )}
+
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Tuition</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="0.00"
+                      value={tuitionFee}
+                      onChange={(e) => {
+                        setTuitionFee(e.target.value);
+                        setPricingSource('student_override');
+                      }}
+                      className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-[#29364D] bg-white dark:bg-[#111C32] font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Book Fee</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={bookFee}
+                      onChange={(e) => {
+                        setBookFee(e.target.value);
+                        setPricingSource('student_override');
+                      }}
+                      className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-[#29364D] bg-white dark:bg-[#111C32] font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Registration</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={registrationFee}
+                      onChange={(e) => {
+                        setRegistrationFee(e.target.value);
+                        setPricingSource('student_override');
+                      }}
+                      className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-[#29364D] bg-white dark:bg-[#111C32] font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Other</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={otherFee}
+                      onChange={(e) => {
+                        setOtherFee(e.target.value);
+                        setPricingSource('student_override');
+                      }}
+                      className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-[#29364D] bg-white dark:bg-[#111C32] font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Discount</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={feeDiscount}
+                      onChange={(e) => {
+                        setFeeDiscount(e.target.value);
+                        setPricingSource('student_override');
+                      }}
+                      className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-[#29364D] bg-white dark:bg-[#111C32] font-mono text-xs"
+                    />
+                  </div>
+                </div>
+
+                {/* Optional Initial Payment Checkbox */}
+                <div className="pt-2 border-t border-indigo-200/60 dark:border-indigo-900/50 space-y-2.5">
+                  <label className="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-700 dark:text-slate-200 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={recordInitialPayment}
+                      onChange={(e) => {
+                        setRecordInitialPayment(e.target.checked);
+                        if (e.target.checked && !initialPaymentAmount && proposedNetPayable > 0) {
+                          setInitialPaymentAmount(proposedNetPayable.toFixed(2));
+                        }
+                      }}
+                      className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <span>Record Initial Payment During Registration (Issues Official Receipt)</span>
+                  </label>
+
+                  {recordInitialPayment && (
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 p-2.5 rounded-lg bg-white dark:bg-[#111C32] border border-emerald-200 dark:border-emerald-900/60">
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-600 mb-1">Amount Received *</label>
+                        <input
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          required
+                          value={initialPaymentAmount}
+                          onChange={(e) => setInitialPaymentAmount(e.target.value)}
+                          className="w-full px-2 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-[#1E293B] font-mono font-bold text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-600 mb-1">Method *</label>
+                        <select
+                          value={initialPaymentMethod}
+                          onChange={(e) => setInitialPaymentMethod(e.target.value)}
+                          className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-[#29364D] bg-white dark:bg-[#1E293B] text-xs"
+                        >
+                          <option value="Cash">Cash</option>
+                          <option value="ABA Pay / KHQR">ABA Pay / KHQR</option>
+                          <option value="Bank Transfer">Bank Transfer</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-600 mb-1">Payment Date *</label>
+                        <input
+                          type="date"
+                          required
+                          value={initialPaymentDate}
+                          onChange={(e) => setInitialPaymentDate(e.target.value)}
+                          className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-[#29364D] bg-white dark:bg-[#1E293B] text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-600 mb-1">Payer / Ref</label>
+                        <input
+                          type="text"
+                          placeholder="Payer or Txn Ref"
+                          value={initialPayerName}
+                          onChange={(e) => setInitialPayerName(e.target.value)}
+                          className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-[#29364D] bg-white dark:bg-[#1E293B] text-xs"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Academic Remarks */}
             <div>
               <label htmlFor={`${formKeyPrefix}-academicRemarks`} className="block font-semibold text-slate-700 dark:text-[#CBD5E1] mb-1">
@@ -820,11 +1072,11 @@ const AddStudentModalContent = ({ onClose }) => {
               </button>
               <button
                 type="submit"
-                disabled={!selectedClassId}
+                disabled={!selectedClassId || isSubmitting}
                 className="px-5 py-2 rounded-lg bg-[#4338CA] hover:bg-[#4F46E5] disabled:opacity-50 text-white font-semibold text-xs shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <UserPlus size={14} />
-                <span>{t('students.register_student', 'Register Student')}</span>
+                <span>{isSubmitting ? t('common.saving', 'Saving...') : t('students.register_student', 'Register Student')}</span>
               </button>
             </div>
           </div>

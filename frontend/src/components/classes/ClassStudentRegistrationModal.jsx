@@ -1,4 +1,4 @@
-import { useState, useId } from 'react';
+import { useState, useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -6,14 +6,14 @@ import {
   UserPlus,
   AlertCircle,
   Sparkles,
-  Camera,
-  RefreshCw,
   GraduationCap,
-  Users
+  Users,
+  Lock
 } from 'lucide-react';
 import { useApp } from '../../context/useApp';
-import { generateSixDigitStudentId, isValidStudentId, getOfficialStudentId } from '../../utils/studentId';
-import StudentAvatarPicker from '../StudentAvatarPicker';
+import { generateProposedStudentId } from '../../utils/studentId';
+import StudentProfilePhotoUpload from '../StudentProfilePhotoUpload';
+import { StudentService } from '../../services/api';
 
 export const ClassStudentRegistrationModal = ({
   isOpen,
@@ -27,7 +27,7 @@ export const ClassStudentRegistrationModal = ({
   const { registerAndEnrollStudent, students = [] } = useApp();
   const formKeyPrefix = useId();
 
-  const [studentId] = useState(() => generateSixDigitStudentId(students));
+  const [studentId, setStudentId] = useState(() => generateProposedStudentId(students));
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [khmerFirstName, setKhmerFirstName] = useState('');
@@ -43,19 +43,30 @@ export const ClassStudentRegistrationModal = ({
   const [status, setStatus] = useState('Active');
   const [paymentStatus, setPaymentStatus] = useState('Unpaid');
   const [paidAmount, setPaidAmount] = useState('50');
-  const [avatar, setAvatar] = useState('');
-  const [customAvatar, setCustomAvatar] = useState('');
-  const [showCustomAvatarInput, setShowCustomAvatarInput] = useState(false);
+  const [avatar, setAvatar] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [errors, setErrors] = useState({});
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let isMounted = true;
+    StudentService.getNextId()
+      .then((res) => {
+        const propId = res?.data?.proposedStudentId || res?.proposedStudentId;
+        if (isMounted && propId) {
+          setStudentId(propId);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      isMounted = false;
+    };
+  }, [isOpen, students]);
 
   if (!isOpen || !currentClass) return null;
 
   const isFull = availableSeats <= 0;
-
-  const handleRegenerateId = () => {
-    setStudentId(generateStudentId());
-  };
 
   const validate = () => {
     const errs = {};
@@ -67,7 +78,7 @@ export const ClassStudentRegistrationModal = ({
     return Object.keys(errs).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
 
@@ -75,6 +86,7 @@ export const ClassStudentRegistrationModal = ({
     const khmerFullName = `${khmerLastName.trim()} ${khmerFirstName.trim()}`.trim();
 
     const newStudent = {
+      id: `STU-${studentId}`,
       studentId,
       studentCode: studentId,
       student_code: studentId,
@@ -95,7 +107,7 @@ export const ClassStudentRegistrationModal = ({
       notes: academicRemarks.trim() || null,
       academicRemarks: academicRemarks.trim() || null,
       status,
-      avatar: (showCustomAvatarInput && customAvatar.trim()) ? customAvatar.trim() : (avatar && avatar.trim() ? avatar.trim() : null),
+      avatar: (avatar && typeof avatar === 'string' && avatar.trim()) ? avatar.trim() : null,
       grade: currentClass.gradeLevel || 'Grade 1',
       className: currentClass.name,
       teacher: currentClass.teacher,
@@ -107,8 +119,16 @@ export const ClassStudentRegistrationModal = ({
       paidAmount: paymentStatus === 'Partial' ? (parseFloat(paidAmount) || 50) : (paymentStatus === 'Paid' ? 100 : 0)
     };
 
-    registerAndEnrollStudent(newStudent, currentClass.id);
-    onClose();
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      await registerAndEnrollStudent(newStudent, currentClass.id);
+      onClose();
+    } catch {
+      // Toast already handled by context
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -202,19 +222,22 @@ export const ClassStudentRegistrationModal = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50/80 dark:bg-[#1E293B]/60 border border-slate-200/80 dark:border-[#29364D]">
               <div>
                 <label className="block font-bold text-slate-700 dark:text-[#CBD5E1] mb-1">
-                  {t('students.form_student_id', 'Generated Student ID')}
+                  {t('students.form_student_id', 'Student ID')}
                 </label>
                 <div className="flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    value={studentId}
-                    readOnly
-                    aria-readonly="true"
-                    title={t('students.official_id_readonly', 'Official 6-digit numeric Student ID (system-generated)')}
-                    className="flex-1 font-mono font-bold px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#111C32] text-indigo-600 dark:text-indigo-400 border border-slate-300 dark:border-[#29364D] text-xs focus:outline-hidden cursor-not-allowed select-all"
-                  />
-                  <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-1 rounded border border-emerald-200 dark:border-emerald-800">
-                    6-digit
+                  <div className="relative flex-1">
+                    <input
+                      type="text"
+                      value={studentId}
+                      readOnly
+                      aria-readonly="true"
+                      title={t('students.official_id_readonly', 'Official Student ID (system-generated)')}
+                      className="w-full font-mono font-bold pl-7 pr-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#111C32] text-indigo-600 dark:text-indigo-400 border border-slate-300 dark:border-[#29364D] text-xs focus:outline-hidden cursor-not-allowed select-all"
+                    />
+                    <Lock size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+                  </div>
+                  <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-1 rounded border border-emerald-200 dark:border-emerald-800 whitespace-nowrap">
+                    {t('students.auto_generated_id_badge', 'Auto-generated')}
                   </span>
                 </div>
               </div>
@@ -526,14 +549,10 @@ export const ClassStudentRegistrationModal = ({
               />
             </div>
 
-            {/* Student Avatar / Photo Selection */}
-            <StudentAvatarPicker
+            {/* Student Profile Photo Upload */}
+            <StudentProfilePhotoUpload
               value={avatar}
               onChange={setAvatar}
-              customAvatar={customAvatar}
-              onCustomAvatarChange={setCustomAvatar}
-              showCustomInput={showCustomAvatarInput}
-              onToggleCustomInput={setShowCustomAvatarInput}
             />
 
             {/* Bottom Actions */}
@@ -553,10 +572,11 @@ export const ClassStudentRegistrationModal = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                  disabled={isSubmitting || isFull}
+                  className="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold text-xs shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <UserPlus size={14} />
-                  <span>{t('classes.register_and_enroll_btn', 'Register & Enroll')}</span>
+                  <span>{isSubmitting ? t('common.saving', 'Saving...') : t('classes.register_and_enroll_btn', 'Register & Enroll')}</span>
                 </button>
               </div>
             </div>

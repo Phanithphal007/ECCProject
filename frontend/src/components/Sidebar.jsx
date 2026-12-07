@@ -24,10 +24,12 @@ import {
   Globe
 } from 'lucide-react';
 import { useApp } from '../context/useApp';
+import { useAuth } from '../context/AuthContext';
 
 export const Sidebar = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { user: authUser } = useAuth();
   const {
     activeTab,
     setActiveTab,
@@ -36,6 +38,8 @@ export const Sidebar = () => {
     mobileMenuOpen,
     setMobileMenuOpen,
     students,
+    teachers = [],
+    classes = [],
     subjects = [],
     invoices,
     userRole
@@ -91,13 +95,13 @@ export const Sidebar = () => {
           id: 'students', 
           label: t('nav.students'), 
           icon: Users, 
-          badge: students.length 
+          badge: String(students.length)
         },
         { 
           id: 'teachers', 
           label: t('nav.teachers'), 
           icon: GraduationCap, 
-          badge: `18 ${t('nav.active_badge')}` 
+          badge: `${teachers.filter((t) => t.status !== 'Inactive').length || teachers.length} ${t('nav.active_badge')}` 
         },
         { 
           id: 'teacher-schedules', 
@@ -108,7 +112,7 @@ export const Sidebar = () => {
           id: 'classes', 
           label: t('nav.classes'), 
           icon: Calendar, 
-          badge: `26 ${t('nav.classes_badge')}` 
+          badge: `${classes.filter((c) => c.status !== 'Archived').length || classes.length} ${t('nav.classes_badge')}` 
         },
         { 
           id: 'attendance', 
@@ -178,7 +182,7 @@ export const Sidebar = () => {
         <div className="shrink-0 p-3.5 sm:p-4 flex items-center justify-between border-b border-slate-800/80 dark:border-[#1E293B]">
           <div className="flex items-center gap-3 overflow-hidden">
             <div className="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-md shadow-indigo-500/10 shrink-0 border border-slate-700/50">
-              <img src="/assets/ecc-logo.png" alt="ECC Logo" className="w-full h-full object-contain" />
+              <img src={`${import.meta.env.BASE_URL}assets/ecc-logo.png`} alt="ECC Logo" className="w-full h-full object-contain" />
             </div>
             {!isCollapsed && (
               <div className="leading-tight truncate">
@@ -302,27 +306,38 @@ export const Sidebar = () => {
 
         {/* Footer Profile & Public Link */}
         <div className="shrink-0 p-3 border-t border-slate-800/80 dark:border-[#1E293B] bg-[#0B1329] dark:bg-[#060B17] transition-colors duration-200 space-y-2">
-          {!isCollapsed ? (
-            <div className="flex items-center gap-3 px-2 py-1.5">
-              <div className="w-8 h-8 rounded-full bg-[#4338CA] flex items-center justify-center font-bold text-white text-xs shrink-0 ring-2 ring-indigo-400/30">
-                SH
+          {(() => {
+            const displayName = authUser?.name || 'Sophea Heng';
+            const initials = displayName
+              .split(/\s+/)
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((w) => w[0]?.toUpperCase())
+              .join('') || 'SH';
+            const displayRole = authUser?.roleLabel || (authUser?.role === 'teacher' ? 'English Instructor' : t('header.academic_head', 'Center Academic Head'));
+
+            return !isCollapsed ? (
+              <div className="flex items-center gap-3 px-2 py-1.5">
+                <div className="w-8 h-8 rounded-full bg-[#4338CA] flex items-center justify-center font-bold text-white text-xs shrink-0 ring-2 ring-indigo-400/30">
+                  {initials}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold text-white truncate">
+                    {displayName}
+                  </p>
+                  <p className="text-[11px] text-slate-400 truncate">
+                    {displayRole}
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-white truncate">
-                  Sophea Hang
-                </p>
-                <p className="text-[11px] text-slate-400 truncate">
-                  {t('header.academic_head', 'Center Academic Head')}
-                </p>
+            ) : (
+              <div className="flex justify-center py-1">
+                <div className="w-8 h-8 rounded-full bg-[#4338CA] flex items-center justify-center font-bold text-white text-xs">
+                  {initials}
+                </div>
               </div>
-            </div>
-          ) : (
-            <div className="flex justify-center py-1">
-              <div className="w-8 h-8 rounded-full bg-[#4338CA] flex items-center justify-center font-bold text-white text-xs">
-                SH
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Public Website Link */}
           <button

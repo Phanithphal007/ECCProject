@@ -28,11 +28,13 @@ import { ResetPasswordPage } from './views/auth/ResetPasswordPage';
 
 // Loading Skeleton
 import { LoadingSkeleton } from './components/ui/LoadingSkeleton';
+import { ProtectedRoute } from './components/auth/ProtectedRoute';
 
 // Code-split all Admin & Portal views for fast loading
 const AdminDashboard = lazy(() => import('./views/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
 const StudentsView = lazy(() => import('./views/StudentsView').then((m) => ({ default: m.StudentsView })));
 const StudentScoresView = lazy(() => import('./views/StudentScoresView').then((m) => ({ default: m.StudentScoresView })));
+const StudentPaymentsView = lazy(() => import('./views/StudentPaymentsView').then((m) => ({ default: m.StudentPaymentsView })));
 const TeachersView = lazy(() => import('./views/TeachersView').then((m) => ({ default: m.TeachersView })));
 const TeacherSchedulesView = lazy(() => import('./views/TeacherSchedulesView').then((m) => ({ default: m.TeacherSchedulesView })));
 const ClassesView = lazy(() => import('./views/ClassesView').then((m) => ({ default: m.ClassesView })));
@@ -52,9 +54,21 @@ const SettingsView = lazy(() => import('./views/SettingsView').then((m) => ({ de
 const ParentPortalView = lazy(() => import('./views/ParentPortalView').then((m) => ({ default: m.ParentPortalView })));
 const StudentPortalView = lazy(() => import('./views/StudentPortalView').then((m) => ({ default: m.StudentPortalView })));
 
+// Determine router basename dynamically to support BOTH root domain (/) and subfolder (/edumanage/)
+const getAppBasename = () => {
+  if (typeof window !== 'undefined' && window.location) {
+    if (window.location.pathname.startsWith('/edumanage')) {
+      return '/edumanage';
+    }
+  }
+  return '';
+};
+
 export default function App() {
+  const basename = getAppBasename();
+
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={basename}>
       <AuthProvider>
         <AppProvider>
           <Routes>
@@ -77,12 +91,22 @@ export default function App() {
             <Route path="/verify-otp" element={<VerifyOtpPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-            {/* 3. Admin Dashboard Experience */}
-            <Route path="/admin" element={<AdminLayout />}>
+            {/* 3. Admin Dashboard Experience — Fully Protected */}
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminLayout />
+                </ProtectedRoute>
+              }
+            >
               <Route index element={<Navigate to="/admin/dashboard" replace />} />
               <Route path="dashboard" element={<AdminDashboard />} />
               <Route path="students" element={<StudentsView />} />
               <Route path="students/:studentId/scores" element={<StudentScoresView />} />
+              <Route path="scores/:studentId" element={<StudentScoresView />} />
+              <Route path="students/:studentId/payments" element={<StudentPaymentsView />} />
+              <Route path="payments/:studentId" element={<StudentPaymentsView />} />
               <Route path="teachers" element={<TeachersView />} />
               <Route path="teacher-schedules" element={<TeacherSchedulesView />} />
               <Route path="classes" element={<ClassesView />} />
@@ -104,8 +128,15 @@ export default function App() {
               <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
             </Route>
 
-            {/* 4. Parent Portal Experience */}
-            <Route path="/parent" element={<ParentLayout />}>
+            {/* 4. Parent Portal Experience — Protected */}
+            <Route
+              path="/parent"
+              element={
+                <ProtectedRoute requiredRole={['parent', 'admin']}>
+                  <ParentLayout />
+                </ProtectedRoute>
+              }
+            >
               <Route index element={<Navigate to="/parent/dashboard" replace />} />
               <Route path="dashboard" element={<ParentPortalView />} />
               <Route path="overview" element={<ParentPortalView />} />
@@ -120,8 +151,15 @@ export default function App() {
               <Route path="*" element={<ParentPortalView />} />
             </Route>
 
-            {/* 5. Student Portal Experience */}
-            <Route path="/student" element={<StudentLayout />}>
+            {/* 5. Student Portal Experience — Protected */}
+            <Route
+              path="/student"
+              element={
+                <ProtectedRoute requiredRole={['student', 'admin']}>
+                  <StudentLayout />
+                </ProtectedRoute>
+              }
+            >
               <Route index element={<Navigate to="/student/dashboard" replace />} />
               <Route path="dashboard" element={<StudentPortalView />} />
               <Route path="overview" element={<StudentPortalView />} />

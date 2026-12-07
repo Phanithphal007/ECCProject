@@ -2,6 +2,7 @@ import { forwardRef } from 'react';
 import { ECC_LOGO_BASE64 } from '../../assets/eccLogoBase64';
 import { JADEN_GRUNK_SIGNATURE_BASE64 } from '../../assets/jadenGrunkSignatureBase64';
 import { getOfficialStudentId } from '../../utils/studentId';
+import { OFFICIAL_INSTITUTION } from '../../constants/institution';
 
 export const EccEvaluationReport = forwardRef(({
   student,
@@ -20,8 +21,20 @@ export const EccEvaluationReport = forwardRef(({
 }, ref) => {
   if (!student) return null;
 
-  // Student ID: Read the actual official 6-digit Student ID from the selected student record
+  // Student ID: Read the actual official Student ID from the selected student record
   const studentIdDisplay = getOfficialStudentId(student);
+
+  // Real student profile photograph extraction (strictly excluding cartoon avatars and default SVGs)
+  const rawPhoto = student.avatar || student.photo || student.photoUrl || student.profilePhoto || null;
+  const isRealPhoto = Boolean(
+    rawPhoto &&
+    typeof rawPhoto === 'string' &&
+    rawPhoto.trim() !== '' &&
+    !rawPhoto.includes('dicebear.com') &&
+    !rawPhoto.includes('ui-avatars.com') &&
+    !(rawPhoto.startsWith('data:image/svg+xml') && rawPhoto.includes('%3Crect'))
+  );
+  const photoUrl = isRealPhoto ? rawPhoto.trim() : null;
 
   // Format student names
   const khmerName = student.khmerName || student.name || 'កុសល សុខពិសាល';
@@ -33,34 +46,60 @@ export const EccEvaluationReport = forwardRef(({
   // Default evaluation criteria matching official reference sheet
   const defaultCriteria = [
     { no: '១', name: 'វត្តមាន', max: 10, score: 10, grade: 'A' },
-    { no: '២', name: 'ការសង្កេតប្រចាំថ្ងៃ', max: 15, score: 13, grade: 'B' },
-    { no: '៣', name: 'ការសង្កេតប្រចាំសប្តាហ៍', max: 20, score: 18, grade: 'B' },
+    { no: '២', name: 'ការសន្ទនាជាប្រចាំថ្ងៃ', max: 15, score: 13, grade: 'B' },
+    { no: '៣', name: 'ការសន្ទនាជាប្រចាំសប្តាហ៍', max: 20, score: 18, grade: 'B' },
     { no: '៤', name: 'ការធ្វើតេស្តជាមួយបរទេស', max: 30, score: 30, grade: 'A' },
-    { no: '៥', name: 'ការប្រឡងបញ្ចប់', max: 25, score: 25, grade: 'A' },
+    { no: '៥', name: 'ប្រឡងបញ្ចប់', max: 25, score: 25, grade: 'A' },
   ];
 
-  // Adjust scores according to student.recentScore if available and evaluationData not directly passed
-  const rawScore = parseInt(student.recentScore, 10) || 96;
-  const scale = rawScore / 96;
+  const rawCriteria = evaluationData || defaultCriteria;
 
-  const criteria = evaluationData || defaultCriteria.map((item) => {
-    const adjusted = Math.min(item.max, Math.round(item.score * scale));
-    const ratio = adjusted / item.max;
-    let grade = 'A';
-    if (ratio < 0.6) grade = 'E';
-    else if (ratio < 0.7) grade = 'D';
-    else if (ratio < 0.8) grade = 'C';
-    else if (ratio < 0.9) grade = 'B';
+  const criteria = rawCriteria.map((item, idx) => {
+    const max = Number(item.maxScore ?? item.max ?? 0);
+    const rawScore = item.obtainedScore ?? item.score;
+    const isEntered = rawScore !== null && rawScore !== undefined && rawScore !== '' && !isNaN(Number(rawScore));
+    const scoreVal = isEntered ? Number(rawScore) : null;
+    const ratio = (isEntered && max > 0) ? (scoreVal / max) * 100 : null;
+    let itemGrade = '—';
+    if (isEntered && ratio !== null) {
+      if (ratio >= 90) itemGrade = 'A';
+      else if (ratio >= 80) itemGrade = 'B';
+      else if (ratio >= 70) itemGrade = 'C';
+      else if (ratio >= 60) itemGrade = 'D';
+      else itemGrade = 'F';
+    } else if (item.grade && item.grade !== '-') {
+      itemGrade = item.grade;
+    }
+    const noDisplay = item.no || ['១','២','៣','៤','៥','៦','៧','៨','៩','១០'][idx] || (idx + 1);
+
     return {
       ...item,
-      score: adjusted,
-      grade
+      no: noDisplay,
+      max,
+      score: scoreVal,
+      isEntered,
+      ratio,
+      grade: itemGrade
     };
   });
 
-  const totalScore = criteria.reduce((sum, c) => sum + Number(c.score), 0);
-  const finalGrade = totalScore >= 90 ? 'A' : totalScore >= 80 ? 'B' : totalScore >= 70 ? 'C' : totalScore >= 60 ? 'D' : totalScore >= 50 ? 'E' : 'F';
-  const isPassed = totalScore >= 50;
+  const enteredCount = criteria.filter(c => c.isEntered).length;
+  const isComplete = criteria.length > 0 && enteredCount === criteria.length;
+  const totalMax = criteria.reduce((sum, c) => sum + c.max, 0);
+  const totalScore = isComplete ? criteria.reduce((sum, c) => sum + (c.score || 0), 0) : null;
+  const percentage = (isComplete && totalMax > 0) ? (totalScore / totalMax) * 100 : null;
+
+  let finalGrade = '—';
+  if (isComplete && percentage !== null) {
+    if (percentage >= 90) finalGrade = 'A';
+    else if (percentage >= 80) finalGrade = 'B';
+    else if (percentage >= 70) finalGrade = 'C';
+    else if (percentage >= 60) finalGrade = 'D';
+    else finalGrade = 'F';
+  }
+
+  const isPassed = isComplete && percentage !== null && percentage >= 60 && finalGrade !== 'F';
+  const isFailed = isComplete && !isPassed;
 
   // Default remarks exactly matching official ECC sheet
   const defaultKhmerComments = [
@@ -109,66 +148,123 @@ export const EccEvaluationReport = forwardRef(({
         padding: '10mm 15mm 12mm 15mm',
         boxSizing: 'border-box',
         backgroundColor: '#ffffff',
-        fontFamily: '"Siemreap", system-ui, sans-serif'
+        fontFamily: '"Siemreap", system-ui, sans-serif',
+        position: 'relative'
       }}
     >
       {/* ================= TOP MOTTO BAR ================= */}
       <div className="flex items-center justify-between px-1 pb-1 font-report-khmer text-[13px] text-[#1a5b8c] font-semibold tracking-wide">
-        <span>មជ្ឈមណ្ឌលភាសាអង់គ្លេសសម្រាប់ទំនាក់ទំនង</span>
-        <span>រៀនទីនេះ ចេះទីនេះ ទំនាក់ទំនងគ្រប់ទីកន្លែង</span>
+        <span>{OFFICIAL_INSTITUTION.khmerName}</span>
+        <span>{OFFICIAL_INSTITUTION.mottoRight}</span>
       </div>
 
       {/* ================= TOP DOUBLE ORANGE STRIPE ================= */}
-      <div className="w-full mb-3">
+      <div className="w-full mb-2">
         <div className="w-full h-[4.5px] bg-[#c58c35]" />
         <div className="w-full h-[2.5px]" />
         <div className="w-full h-[1.5px] bg-[#c58c35]" />
       </div>
 
-      {/* ================= HEADER: OFFICIAL LOGO & INSTITUTION ================= */}
-      <div className="flex items-center justify-center gap-5 my-2">
+      {/* ================= ROW 1: COMPLETE INSTITUTION HEADING (FULL WIDTH, NO PHOTO OVERLAP) ================= */}
+      <div className="w-full flex items-center justify-center gap-4 my-1.5 select-none">
         <img
           src={ECC_LOGO_BASE64}
           alt="ECC Logo"
-          className="w-[78px] h-[78px] object-contain shrink-0"
+          className="w-[70px] h-[70px] object-contain shrink-0"
           crossOrigin="anonymous"
         />
-        <div className="text-center">
+        <div className="text-center min-w-0">
           <h2
-            className="text-[17px] font-bold text-[#0d3b66] leading-tight tracking-wide"
+            className="text-[17px] font-bold text-[#0d3b66] leading-tight"
             style={{ fontFamily: '"Moul", serif' }}
           >
-            មជ្ឈមណ្ឌលភាសាអង់គ្លេសសម្រាប់ទំនាក់ទំនង
+            {OFFICIAL_INSTITUTION.khmerName}
           </h2>
           <h3 className="font-report-english text-[14px] font-bold text-[#111827] leading-snug tracking-normal mt-0.5">
-            English for Communication Centre
+            {OFFICIAL_INSTITUTION.englishName}
           </h3>
           <p className="font-report-english text-[12px] font-medium text-[#374151] leading-tight mt-0.5">
-            Department of Examination Affair
+            {OFFICIAL_INSTITUTION.department}
           </p>
         </div>
       </div>
 
-      {/* ================= REPORT TITLE & ACADEMIC YEAR ================= */}
-      <div className="w-full my-3 text-center">
-        {/* Course title line without red dotted line */}
-        <div className="flex items-center justify-center gap-2 w-full font-bold text-[#c02626] text-[15px]">
-          <span className="shrink-0 font-report-khmer tracking-wide whitespace-nowrap">
-            ព្រឹត្តិប័ត្រពិន្ទុសម្រាប់វគ្គសិក្សា ៖
-          </span>
-          <span className="font-report-khmer font-bold text-[#c02626] tracking-wide whitespace-nowrap">
-            {courseLevel}
-          </span>
+      {/* ================= ROW 2: SUBJECT TITLE, ACADEMIC YEAR & RESERVED PHOTO AREA ================= */}
+      <div
+        className="w-full my-1 select-none"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '26mm minmax(0, 1fr) 26mm',
+          columnGap: '8px',
+          alignItems: 'center'
+        }}
+      >
+        {/* Column 1 (Left, 26mm): Balancing spacer so title stays centered on page */}
+        <div style={{ width: '26mm' }} aria-hidden="true" />
+
+        {/* Column 2 (Center, minmax(0, 1fr)): Subject Title & Academic Year */}
+        <div className="text-center px-1 min-w-0">
+          <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 w-full font-bold text-[#c02626] text-[15px] min-w-0">
+            <span className="font-report-khmer whitespace-nowrap">
+              ព្រឹត្តិប័ត្រពិន្ទុសម្រាប់វគ្គសិក្សា ៖
+            </span>
+            <span className="font-report-khmer font-bold text-[#c02626] break-words">
+              {courseLevel}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center font-report-khmer text-[#0284c7] font-bold text-[14px] mt-1 min-w-0 break-words">
+            <span>ឆ្នាំសិក្សា៖ {academicYear}</span>
+          </div>
         </div>
 
-        {/* Academic year only (Khmer date/period text completely removed) */}
-        <div className="flex items-center justify-center font-report-khmer text-[#0284c7] font-bold text-[14px] mt-1">
-          <span>ឆ្នាំសិក្សា៖ {academicYear}</span>
+        {/* Column 3 (Right, 26mm): Reserved Student Photograph Area (25mm x 33mm, 3:4 portrait) */}
+        <div className="flex items-center justify-end" style={{ width: '26mm' }}>
+          <div
+            className="overflow-hidden bg-white border border-slate-300 shadow-2xs"
+            style={{
+              width: '25mm',
+              height: '33mm',
+              boxSizing: 'border-box'
+            }}
+          >
+            {isRealPhoto ? (
+              <img
+                src={photoUrl}
+                alt={`Photograph of ${englishName}`}
+                className="w-full h-full object-cover"
+                style={{
+                  width: '25mm',
+                  height: '33mm',
+                  objectFit: 'cover',
+                  display: 'block'
+                }}
+                crossOrigin="anonymous"
+                loading="eager"
+              />
+            ) : (
+              <div
+                className="w-full h-full flex flex-col items-center justify-center bg-slate-50 border border-dashed border-slate-300"
+                style={{
+                  width: '25mm',
+                  height: '33mm',
+                  boxSizing: 'border-box'
+                }}
+              >
+                <span className="text-[9px] font-report-khmer text-slate-400 leading-none text-center">
+                  រូបថត
+                </span>
+                <span className="text-[8px] font-report-english text-slate-400 leading-none mt-0.5">
+                  3x4
+                </span>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
       {/* ================= 1. STUDENT INFORMATION ================= */}
-      <div className="mt-3.5 mb-2 font-report-khmer">
+      <div className="mt-2 mb-1.5 font-report-khmer">
         <h4 className="text-[14px] font-bold text-[#0284c7] mb-1.5">
           ១. ព័ត៌មានអំពីសិស្សានុសិស្ស
         </h4>
@@ -176,8 +272,8 @@ export const EccEvaluationReport = forwardRef(({
           className="text-[12.5px] leading-relaxed pl-1"
           style={{
             display: 'grid',
-            gridTemplateColumns: '1fr 1fr 1fr',
-            columnGap: '16px',
+            gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) auto',
+            columnGap: '12px',
             rowGap: '6px',
             alignItems: 'baseline'
           }}
@@ -199,9 +295,9 @@ export const EccEvaluationReport = forwardRef(({
           </div>
 
           {/* Row 1 — Column 3 (Right): Student ID */}
-          <div className="flex items-baseline truncate pr-1">
+          <div className="flex items-baseline justify-end whitespace-nowrap pl-1">
             <span className="text-slate-900 shrink-0 whitespace-nowrap">អត្តលេខសិស្ស :</span>
-            <strong className="text-[#dc2626] font-bold text-[13px] ml-1.5 tracking-wider font-report-english">
+            <strong className="text-[#dc2626] font-bold text-[13px] ml-1.5 tracking-wide font-report-english whitespace-nowrap">
               {studentIdDisplay}
             </strong>
           </div>
@@ -265,7 +361,7 @@ export const EccEvaluationReport = forwardRef(({
                   {item.max}
                 </td>
                 <td className="border border-black py-1 px-2 text-center font-bold text-[#b91c1c]">
-                  {item.score}
+                  {item.isEntered ? item.score : '—'}
                 </td>
                 <td className="border border-black py-1 px-2 text-center font-bold text-[#b91c1c]">
                   {item.grade}
@@ -279,7 +375,7 @@ export const EccEvaluationReport = forwardRef(({
                 ពិន្ទុសរុប
               </td>
               <td className="border border-black py-1 px-2 text-center font-bold text-[#b91c1c]">
-                {totalScore}
+                {isComplete ? totalScore : '—'}
               </td>
               <td className="border border-black py-1 px-2 text-center font-bold text-[#b91c1c]"></td>
               <td className="border border-black py-1 px-2 text-center font-bold text-[#b91c1c]"></td>
@@ -310,7 +406,7 @@ export const EccEvaluationReport = forwardRef(({
           </div>
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center justify-center w-[15px] h-[15px] border border-black text-black font-sans text-[11px] font-bold leading-none">
-              {!isPassed ? '✓' : ''}
+              {isFailed ? '✓' : ''}
             </span>
             <span className="font-semibold text-slate-950">ធ្លាក់</span>
           </div>
@@ -318,7 +414,7 @@ export const EccEvaluationReport = forwardRef(({
       </div>
 
       {/* ================= 3. TEACHER COMMENTS ================= */}
-      <div className="mt-3.5 space-y-2.5">
+      <div className="mt-2.5 space-y-2">
         <h4
           className="font-report-khmer text-[13.5px] font-bold text-[#0284c7] tracking-wide"
           style={{ fontFamily: '"Siemreap", system-ui, sans-serif' }}
@@ -327,7 +423,7 @@ export const EccEvaluationReport = forwardRef(({
         </h4>
 
         {/* Local Teacher Comments (Khmer) */}
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <div
             className="font-report-khmer text-[13px] font-bold text-[#dc2626] flex items-center gap-1.5"
             style={{ fontFamily: '"Siemreap", system-ui, sans-serif' }}
@@ -336,7 +432,7 @@ export const EccEvaluationReport = forwardRef(({
             <span>មតិយោបល់របស់គ្រូបង្រៀន</span>
           </div>
 
-          <div className="space-y-2 pl-1.5">
+          <div className="space-y-1.5 pl-1.5">
             {khComments.map((line, idx) => {
               const trimmed = String(line || '').trim();
               if (!trimmed) return null;
@@ -433,7 +529,7 @@ export const EccEvaluationReport = forwardRef(({
       </div>
 
       {/* ================= 4. SIGNATURES & DATES ================= */}
-      <div className="mt-6 pt-1 font-report-khmer">
+      <div className="mt-3 pt-1 font-report-khmer">
         <div className="grid grid-cols-3 gap-2 text-center items-start">
           {/* Left Column: Guardian */}
           <div>
@@ -443,7 +539,7 @@ export const EccEvaluationReport = forwardRef(({
             <p className="text-[12px] font-bold text-[#dc2626] mt-0.5">
               ហត្ថលេខាអាណាព្យាបាល
             </p>
-            <div className="h-16" />
+            <div className="h-12" />
           </div>
 
           {/* Center Column: Foreign Teacher */}
@@ -469,7 +565,7 @@ export const EccEvaluationReport = forwardRef(({
             <p className="text-[11.5px] text-slate-700">
               ម.ស.ខ/ ថ្ងៃទី ..... / .......... / ..........
             </p>
-            <div className="h-16 flex items-center justify-center">
+            <div className="h-12 flex items-center justify-center">
               {/* Official teacher signature space */}
             </div>
           </div>
@@ -477,7 +573,7 @@ export const EccEvaluationReport = forwardRef(({
       </div>
 
       {/* ================= BOTTOM DOUBLE ORANGE STRIPE ================= */}
-      <div className="w-full mt-7">
+      <div className="w-full mt-3">
         <div className="w-full h-[4.5px] bg-[#c58c35]" />
         <div className="w-full h-[2.5px]" />
         <div className="w-full h-[1.5px] bg-[#c58c35]" />

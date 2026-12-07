@@ -1,16 +1,11 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  GraduationCap, 
-  Mail, 
-  Phone, 
-  Award, 
-  BookOpen, 
-  Users, 
-  CheckCircle2, 
+import {
+  GraduationCap,
+  Award,
+  CheckCircle2,
   Search,
-  Sparkles,
-  ArrowRight
+  ArrowRight,
 } from 'lucide-react';
 import { teacherService } from '../../services/teacherService';
 
@@ -23,9 +18,11 @@ export const PublicTeachersPage = () => {
     const fetchTeachers = async () => {
       try {
         const data = await teacherService.getTeachers();
-        setTeachers(data);
+        const list = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
+        setTeachers(list);
       } catch (err) {
         console.error('Failed to load teachers', err);
+        setTeachers([]);
       } finally {
         setLoading(false);
       }
@@ -33,24 +30,32 @@ export const PublicTeachersPage = () => {
     fetchTeachers();
   }, []);
 
-  const filteredTeachers = teachers.filter((t) => 
-    t.name.toLowerCase().includes(search.toLowerCase()) ||
-    t.role.toLowerCase().includes(search.toLowerCase()) ||
-    (t.grades && t.grades.toLowerCase().includes(search.toLowerCase()))
-  );
+  const teacherList = Array.isArray(teachers) ? teachers : [];
+  const filteredTeachers = teacherList.filter((t) => {
+    if (!t) return false;
+    const name = t.name || '';
+    const khmerName = t.khmerName || t.khmer_name || '';
+    const role = t.role || '';
+    const grades = t.grades || t.specialization || '';
+    const q = search.toLowerCase();
+    return name.toLowerCase().includes(q) ||
+      khmerName.includes(search) ||
+      role.toLowerCase().includes(q) ||
+      grades.toLowerCase().includes(q);
+  });
 
   return (
     <div className="space-y-16 py-10 sm:py-16">
       {/* 1. Header Hero */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50">
-          <GraduationCap size={15} /> Experienced & Passionate Faculty
+          <GraduationCap size={15} /> ECC Teaching Directory
         </span>
         <h1 className="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight">
           Meet Our English Educators
         </h1>
         <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
-          Our teachers combine international certifications (CELTA, TESOL) with caring pedagogical methods, creating an inspiring, safe, and motivating classroom for every learner.
+          Dedicated educators guiding students through practical English speaking, reading, writing, and classroom assessments.
         </p>
       </section>
 
@@ -72,7 +77,7 @@ export const PublicTeachersPage = () => {
             <span>Faculty Members: <strong className="text-slate-900 dark:text-white">{filteredTeachers.length}</strong></span>
             <span>•</span>
             <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-              <CheckCircle2 size={13} /> 100% Certified TESOL / CELTA
+              <CheckCircle2 size={13} /> Active ECC Directory
             </span>
           </div>
         </div>
@@ -83,7 +88,7 @@ export const PublicTeachersPage = () => {
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="h-72 bg-slate-200 dark:bg-slate-800 rounded-3xl animate-pulse" />
+              <div key={i} className="h-72 bg-slate-200/70 dark:bg-slate-800/70 rounded-3xl" />
             ))}
           </div>
         ) : filteredTeachers.length === 0 ? (
@@ -100,19 +105,34 @@ export const PublicTeachersPage = () => {
                 <div className="space-y-4">
                   <div className="flex items-center gap-4">
                     <img 
-                      src={teacher.avatar} 
+                      src={teacher.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(teacher.name || 'Teacher')}&background=4f46e5&color=fff`} 
                       alt={teacher.name}
-                      className="w-16 h-16 rounded-2xl object-cover ring-2 ring-indigo-500/30 group-hover:ring-indigo-500 transition-all"
+                      width={64}
+                      height={64}
+                      loading="lazy"
+                      decoding="async"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(teacher.name || 'Teacher')}&background=4f46e5&color=fff`;
+                      }}
+                      className="w-16 h-16 rounded-2xl object-cover ring-2 ring-indigo-500/30 group-hover:ring-indigo-500 transition-all shrink-0"
                     />
                     <div>
                       <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 transition-colors">
                         {teacher.name}
                       </h3>
-                      <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mt-0.5">
-                        {teacher.role}
-                      </p>
+                      {(teacher.khmerName || teacher.khmer_name) && (
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-khmer mt-0.5">
+                          {teacher.khmerName || teacher.khmer_name}
+                        </p>
+                      )}
+                      {teacher.role && (
+                        <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mt-0.5">
+                          {teacher.role}
+                        </p>
+                      )}
                       <span className="inline-block mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                        Assigned: {teacher.grades || 'All Levels'}
+                        Assigned: {teacher.grades || teacher.specialization || 'General English'}
                       </span>
                     </div>
                   </div>
@@ -120,14 +140,14 @@ export const PublicTeachersPage = () => {
                   <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2 text-xs text-slate-600 dark:text-slate-300">
                     <div className="flex items-center justify-between">
                       <span className="text-slate-400">Active Classes:</span>
-                      <span className="font-semibold text-slate-800 dark:text-slate-200">{teacher.assignedClasses || 4} classes</span>
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">{teacher.assignedClasses ?? 0} classes</span>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-slate-400">Enrolled Students:</span>
-                      <span className="font-semibold text-slate-800 dark:text-slate-200">{teacher.activeStudents || 80}+ students</span>
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">{teacher.activeStudents ?? 0} students</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-400">Language Expertise:</span>
+                      <span className="text-slate-400">Instruction Languages:</span>
                       <span className="font-semibold text-indigo-600 dark:text-indigo-400">English, Khmer</span>
                     </div>
                   </div>
@@ -135,14 +155,14 @@ export const PublicTeachersPage = () => {
 
                 <div className="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-full">
-                    <Award size={12} /> Certified Faculty
+                    <Award size={12} /> ECC Faculty
                   </span>
 
                   <Link 
-                    to={`/enrollment`}
+                    to="/enrollment"
                     className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 inline-flex items-center gap-1"
                   >
-                    Join Class <ArrowRight size={12} />
+                    Inquire Enrollment <ArrowRight size={12} />
                   </Link>
                 </div>
               </div>
@@ -155,25 +175,25 @@ export const PublicTeachersPage = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="p-8 sm:p-12 rounded-3xl bg-slate-100/80 dark:bg-[#0E1626] border border-slate-200 dark:border-[#1E293B] space-y-6">
           <div className="max-w-2xl space-y-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Our Standards</span>
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">Our Teaching Guarantee</h2>
+            <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Our Approach</span>
+            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">How We Support Every Learner</h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Every educator at ECC undergoes background checks, rigorous child protection training, and continuous professional development seminars every academic quarter.
+              Our classrooms focus on respectful guidance, consistent communication practice, and transparent progress tracking for students and families.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-2">
             <div className="space-y-1">
-              <h4 className="font-bold text-sm text-slate-900 dark:text-white">Child-Safe Classrooms</h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Strict safeguarding protocols ensuring a respectful, positive learning environment.</p>
+              <h4 className="font-bold text-sm text-slate-900 dark:text-white">Supportive Classrooms</h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400">A respectful, welcoming environment where learners feel comfortable speaking English.</p>
             </div>
             <div className="space-y-1">
-              <h4 className="font-bold text-sm text-slate-900 dark:text-white">Interactive Phonics</h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Hands-on visual cards, storytelling, and songs that banish rote memorization.</p>
+              <h4 className="font-bold text-sm text-slate-900 dark:text-white">Daily Practice &amp; Feedback</h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Guided exercises and conversation practice designed for steady improvement.</p>
             </div>
             <div className="space-y-1">
               <h4 className="font-bold text-sm text-slate-900 dark:text-white">Parent Collaboration</h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Direct teacher remarks and monthly evaluations shared via our secure parent portal.</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Attendance records, homework, and official evaluations organized in ECC EduManage.</p>
             </div>
           </div>
         </div>

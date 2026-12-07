@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo } from 'react';
+import { useState, useRef, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'motion/react';
 import { 
@@ -21,7 +21,8 @@ import {
   CheckCircle2,
   Clock,
   Award,
-  BookOpen
+  BookOpen,
+  Sparkles
 } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 import { StatisticCard } from '../components/ui/StatisticCard';
@@ -34,6 +35,8 @@ import { EccEvaluationReport } from '../components/evaluation/EccEvaluationRepor
 import { EccOfficialPdfTemplate } from '../components/evaluation/EccOfficialPdfTemplate';
 import { exportElementToPdf, exportMultipleElementsToPdf, printEvaluationReport } from '../services/pdfGenerator';
 import { getOfficialStudentId } from '../utils/studentId';
+import { scoreService, calculateIndividualGrade, getGradeFromPercentage } from '../services/scoreService';
+import { remarkGeneratorService, parseRemarksToLines } from '../services/remarkGeneratorService';
 
 export const EvaluationsView = () => {
   const { t } = useTranslation();
@@ -84,6 +87,11 @@ export const EvaluationsView = () => {
     "2. Encouraged to improve speaking confidence, vocabulary, pronunciation, through regular practice with teacher.",
     "3. With consistent effort and dedication, can achieve greater progress in English communication."
   ]);
+  const [remarkVariationOffset, setRemarkVariationOffset] = useState(0);
+  const [isSavingEvaluation, setIsSavingEvaluation] = useState(false);
+
+  // Cache of real saved MySQL student_scores records keyed by student.id
+  const [savedScoresByStudent, setSavedScoresByStudent] = useState({});
 
   // ================= 2. CLASS & STUDENT FILTER LOGIC =================
   // Options for English Class Cohort dropdown
@@ -152,6 +160,69 @@ export const EvaluationsView = () => {
     return filteredStudents.find((s) => s.id === activeStudentId) || null;
   }, [filteredStudents, activeStudentId]);
 
+  // Fetch real saved student_scores (criteria + bilingual teacher remarks) from MySQL
+  useEffect(() => {
+    if (!currentStudent?.id) return;
+    let cancelled = false;
+
+    const loadSavedScore = async () => {
+      try {
+        const activeClassId = selectedClassId !== 'ALL' ? selectedClassId : (currentStudent.classId || null);
+        const res = await scoreService.getStudentScores(currentStudent.id, null, activeClassId);
+        if (!cancelled && res && res.data) {
+          setSavedScoresByStudent((prev) => ({
+            ...prev,
+            [currentStudent.id]: res.data
+          }));
+        }
+      } catch (err) {
+        console.warn('Could not load saved evaluation score for student:', currentStudent.id, err?.message);
+      }
+    };
+
+    loadSavedScore();
+    return () => {
+      cancelled = true;
+    };
+  }, [currentStudent?.id, currentStudent?.classId, selectedClassId]);
+
+  const currentSavedScore = currentStudent?.id ? savedScoresByStudent[currentStudent.id] || null : null;
+
+  // Map saved MySQL score record into EccEvaluationReport/EccOfficialPdfTemplate props
+  const mapScoreRecordToReportProps = (studentObj, savedRecord) => {
+    const evalData = Array.isArray(savedRecord?.items) && savedRecord.items.length > 0
+      ? savedRecord.items.map((it, idx) => ({
+          no: ['១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩', '១០'][idx] || String(idx + 1),
+          name: it.nameKhmer || it.name || `Item ${idx + 1}`,
+          max: Number(it.maxScore ?? it.max ?? 0),
+          maxScore: Number(it.maxScore ?? it.max ?? 0),
+          score: it.obtainedScore !== null && it.obtainedScore !== undefined && it.obtainedScore !== '' ? Number(it.obtainedScore) : null,
+          obtainedScore: it.obtainedScore !== null && it.obtainedScore !== undefined && it.obtainedScore !== '' ? Number(it.obtainedScore) : null,
+          grade: it.grade || '—'
+        }))
+      : studentObj?.evaluationData;
+
+    const khComments = parseRemarksToLines(
+      savedRecord?.teacherRemarksKhmer || studentObj?.teacherComments || studentObj?.teacherRemarksKhmer,
+      null
+    );
+    const enComments = parseRemarksToLines(
+      savedRecord?.teacherRemarks || studentObj?.foreignTeacherComments || studentObj?.teacherRemarks,
+      null
+    );
+
+    return {
+      evaluationData: evalData,
+      teacherComments: khComments,
+      foreignTeacherComments: enComments
+    };
+  };
+
+  const currentReportProps = useMemo(
+    () => mapScoreRecordToReportProps(currentStudent, currentSavedScore),
+    [currentStudent, currentSavedScore]
+  );
+
   // Student Index Navigation (< Prev, Next >)
   const currentStudentIndex = useMemo(() => {
     if (!currentStudent) return -1;
@@ -199,14 +270,16 @@ export const EvaluationsView = () => {
     if (!currentStudent) return;
     setOralRating(currentStudent.oralRating || 'Excellent');
     setEvalNotes(currentStudent.notes || '');
+    setRemarkVariationOffset(0);
 
-    if (currentStudent.evaluationData && Array.isArray(currentStudent.evaluationData)) {
+    const activeEvalData = currentReportProps.evaluationData;
+    if (activeEvalData && Array.isArray(activeEvalData) && activeEvalData.length >= 5) {
       setCriteriaScores({
-        attendance: currentStudent.evaluationData[0]?.score ?? 10,
-        dailyObs: currentStudent.evaluationData[1]?.score ?? 13,
-        weeklyObs: currentStudent.evaluationData[2]?.score ?? 18,
-        nativeTest: currentStudent.evaluationData[3]?.score ?? 30,
-        finalExam: currentStudent.evaluationData[4]?.score ?? 25
+        attendance: activeEvalData[0]?.score ?? 10,
+        dailyObs: activeEvalData[1]?.score ?? 13,
+        weeklyObs: activeEvalData[2]?.score ?? 18,
+        nativeTest: activeEvalData[3]?.score ?? 30,
+        finalExam: activeEvalData[4]?.score ?? 25
       });
     } else {
       const raw = parseInt(currentStudent.recentScore, 10) || 96;
@@ -220,55 +293,180 @@ export const EvaluationsView = () => {
       });
     }
 
-    if (currentStudent.teacherComments && Array.isArray(currentStudent.teacherComments)) {
-      setLocalTeacherComments(currentStudent.teacherComments);
+    const savedKh = currentReportProps.teacherComments;
+    if (savedKh && savedKh.length > 0) {
+      setLocalTeacherComments([savedKh[0] || '', savedKh[1] || '', savedKh[2] || '']);
+    } else {
+      setLocalTeacherComments([
+        '- ជាសិស្សសកម្មក្នុងការសិក្សា',
+        '- ជាសិស្សមានភាពអត់ធ្មត់លើការសិក្សា',
+        '- ជាសិស្សមានការតាំងចិត្តខ្ពស់លើការសិក្សា'
+      ]);
     }
 
-    if (currentStudent.foreignTeacherComments && Array.isArray(currentStudent.foreignTeacherComments)) {
-      setForeignTeacherComments(currentStudent.foreignTeacherComments);
+    const savedEn = currentReportProps.foreignTeacherComments;
+    if (savedEn && savedEn.length > 0) {
+      setForeignTeacherComments([savedEn[0] || '', savedEn[1] || '', savedEn[2] || '']);
+    } else {
+      setForeignTeacherComments([
+        '1. Demonstrates a positive attitude toward learning English and active participation.',
+        '2. Encouraged to improve speaking confidence, vocabulary, pronunciation, through regular practice with teacher.',
+        '3. With consistent effort and dedication, can achieve greater progress in English communication.'
+      ]);
     }
 
     setIsEditModalOpen(true);
   };
 
-  // Save updated evaluation marks and remarks
-  const handleSaveEvaluation = (e) => {
-    e.preventDefault();
+  // Explicit Auto-Generate Bilingual Remarks inside Edit Evaluation Modal (500-Variation Bank)
+  const handleGenerateEvaluationRemarks = () => {
     if (!currentStudent) return;
+    const total =
+      Number(criteriaScores.attendance || 0) +
+      Number(criteriaScores.dailyObs || 0) +
+      Number(criteriaScores.weeklyObs || 0) +
+      Number(criteriaScores.nativeTest || 0) +
+      Number(criteriaScores.finalExam || 0);
+    const grade = getGradeFromPercentage(total) || 'C';
 
-    const totalScore = Number(criteriaScores.attendance) +
-      Number(criteriaScores.dailyObs) +
-      Number(criteriaScores.weeklyObs) +
-      Number(criteriaScores.nativeTest) +
-      Number(criteriaScores.finalExam);
-
-    const updatedCriteria = [
-      { no: '១', name: 'វត្តមាន', max: 10, score: Number(criteriaScores.attendance), grade: criteriaScores.attendance >= 9 ? 'A' : criteriaScores.attendance >= 8 ? 'B' : 'C' },
-      { no: '២', name: 'ការសង្កេតប្រចាំថ្ងៃ', max: 15, score: Number(criteriaScores.dailyObs), grade: criteriaScores.dailyObs >= 13 ? 'A' : criteriaScores.dailyObs >= 11 ? 'B' : 'C' },
-      { no: '៣', name: 'ការសង្កេតប្រចាំសប្តាហ៍', max: 20, score: Number(criteriaScores.weeklyObs), grade: criteriaScores.weeklyObs >= 18 ? 'A' : criteriaScores.weeklyObs >= 15 ? 'B' : 'C' },
-      { no: '៤', name: 'ការធ្វើតេស្តជាមួយបរទេស', max: 30, score: Number(criteriaScores.nativeTest), grade: criteriaScores.nativeTest >= 26 ? 'A' : criteriaScores.nativeTest >= 22 ? 'B' : 'C' },
-      { no: '៥', name: 'ការប្រឡងបញ្ចប់', max: 25, score: Number(criteriaScores.finalExam), grade: criteriaScores.finalExam >= 22 ? 'A' : criteriaScores.finalExam >= 19 ? 'B' : 'C' },
+    const scoreItems = [
+      { name: 'Attendance', maxScore: 10, obtainedScore: Number(criteriaScores.attendance || 0) },
+      { name: 'Daily Conversation', maxScore: 15, obtainedScore: Number(criteriaScores.dailyObs || 0) },
+      { name: 'Weekly Conversation', maxScore: 20, obtainedScore: Number(criteriaScores.weeklyObs || 0) },
+      { name: 'Test with Foreign Teacher', maxScore: 30, obtainedScore: Number(criteriaScores.nativeTest || 0) },
+      { name: 'Final Exam', maxScore: 25, obtainedScore: Number(criteriaScores.finalExam || 0) }
     ];
 
-    const updatedPayload = {
-      evaluationStatus: 'Evaluated',
-      recentScore: `${totalScore}/100`,
-      oralRating,
-      notes: evalNotes.trim(),
-      evaluationData: updatedCriteria,
-      teacherComments: localTeacherComments,
-      foreignTeacherComments
-    };
+    const generated = remarkGeneratorService.generateBilingualRemarks({
+      student: currentStudent,
+      grade,
+      percentage: total,
+      items: scoreItems,
+      teacherName: currentStudent.teacher || selectedClassObj?.teacher || 'Teacher Sophea',
+      periodId: currentSavedScore?.periodId || evaluationPeriod,
+      variationOffset: remarkVariationOffset
+    });
 
-    updateStudent(currentStudent.id, updatedPayload);
+    setLocalTeacherComments(generated.khmerLines);
+    setForeignTeacherComments(generated.englishLines);
+    setRemarkVariationOffset((prev) => prev + 1);
 
     addToast({
       type: 'success',
-      title: t('common.saved', 'Evaluation Saved'),
-      message: `${currentStudent.name} evaluation recorded: ${totalScore}/100.`
+      title: 'Bilingual Remarks Generated',
+      message: `Applied Grade ${generated.grade} variation ${generated.variationId} (3 Khmer + 3 English remarks). Click again for another variation.`
+    });
+  };
+
+  // Save updated evaluation marks and remarks to MySQL + React state
+  const handleSaveEvaluation = async (e) => {
+    e.preventDefault();
+    if (!currentStudent) return;
+
+    const rawItems = [
+      { no: '១', name: 'Attendance', nameKhmer: 'វត្តមាន', max: 10, val: criteriaScores.attendance },
+      { no: '២', name: 'Daily Conversation', nameKhmer: 'ការសន្ទនាជាប្រចាំថ្ងៃ', max: 15, val: criteriaScores.dailyObs },
+      { no: '៣', name: 'Weekly Conversation', nameKhmer: 'ការសន្ទនាជាប្រចាំសប្តាហ៍', max: 20, val: criteriaScores.weeklyObs },
+      { no: '៤', name: 'Test with Foreign Teacher', nameKhmer: 'ការធ្វើតេស្តជាមួយបរទេស', max: 30, val: criteriaScores.nativeTest },
+      { no: '៥', name: 'Final Exam', nameKhmer: 'ប្រឡងបញ្ចប់', max: 25, val: criteriaScores.finalExam },
+    ];
+
+    const updatedCriteria = rawItems.map((it) => {
+      const calc = calculateIndividualGrade(it.val, it.max);
+      return {
+        no: it.no,
+        name: it.nameKhmer,
+        nameEnglish: it.name,
+        max: it.max,
+        maxScore: it.max,
+        score: calc.obtainedScore,
+        obtainedScore: calc.obtainedScore,
+        grade: calc.gradeDisplay,
+        percentage: calc.percentage,
+        isEntered: calc.isEntered
+      };
     });
 
-    setIsEditModalOpen(false);
+    const allEntered = updatedCriteria.every((c) => c.isEntered);
+    const totalScore = allEntered ? updatedCriteria.reduce((sum, c) => sum + (c.score || 0), 0) : null;
+    const overallPercentage = allEntered ? totalScore : null; // total max is 100
+    const overallGrade = allEntered ? getGradeFromPercentage(overallPercentage) : null;
+
+    const cleanKhmerLines = localTeacherComments.map((l) => String(l || '').trim()).filter(Boolean);
+    const cleanEnglishLines = foreignTeacherComments.map((l) => String(l || '').trim()).filter(Boolean);
+
+    const updatedPayload = {
+      evaluationStatus: allEntered ? 'Evaluated' : 'Incomplete',
+      recentScore: allEntered ? `${totalScore}/100` : null,
+      grade: overallGrade,
+      oralRating,
+      notes: evalNotes.trim(),
+      evaluationData: updatedCriteria,
+      teacherComments: cleanKhmerLines,
+      foreignTeacherComments: cleanEnglishLines
+    };
+
+    try {
+      setIsSavingEvaluation(true);
+      const scorePayload = {
+        id: currentSavedScore?.id || undefined,
+        studentId: currentStudent.id,
+        classId: selectedClassId !== 'ALL' ? selectedClassId : (currentSavedScore?.classId || currentStudent.classId || ''),
+        periodId: currentSavedScore?.periodId || 'T4-MID-2026',
+        periodName: currentSavedScore?.periodName || evaluationPeriod,
+        periodNameKhmer: evaluationPeriod,
+        academicYear: academicYear,
+        className: selectedClassObj?.name || currentStudent.className || '',
+        course: selectedCourse,
+        teacher: currentStudent.teacher || selectedClassObj?.teacher || 'Teacher Sophea',
+        dateRecorded: new Date().toISOString().split('T')[0],
+        teacherRemarks: cleanEnglishLines.join('\n'),
+        teacherRemarksKhmer: cleanKhmerLines.join('\n'),
+        items: rawItems.map((it) => ({
+          name: it.name,
+          nameKhmer: it.nameKhmer,
+          maxScore: it.max,
+          obtainedScore: it.val !== '' && it.val !== null && it.val !== undefined ? Number(it.val) : null
+        }))
+      };
+
+      const savedRes = await scoreService.createStudentScores(scorePayload);
+      if (savedRes && savedRes.data) {
+        setSavedScoresByStudent((prev) => ({
+          ...prev,
+          [currentStudent.id]: savedRes.data
+        }));
+      } else {
+        setSavedScoresByStudent((prev) => ({
+          ...prev,
+          [currentStudent.id]: {
+            ...(prev[currentStudent.id] || {}),
+            ...scorePayload
+          }
+        }));
+      }
+
+      updateStudent(currentStudent.id, updatedPayload);
+
+      addToast({
+        type: 'success',
+        title: t('common.saved', 'Evaluation Saved'),
+        message: allEntered
+          ? `${currentStudent.name} evaluation saved to database: ${totalScore}/100 (Grade ${overallGrade}).`
+          : `${currentStudent.name} evaluation updated (Incomplete).`
+      });
+
+      setIsEditModalOpen(false);
+    } catch (err) {
+      console.error('Failed to persist evaluation to database:', err);
+      addToast({
+        type: 'error',
+        title: 'Save Failed',
+        message: err?.response?.data?.error || err?.message || 'Could not save evaluation remarks to database.'
+      });
+    } finally {
+      setIsSavingEvaluation(false);
+    }
   };
 
   // ================= 4. EXPORT & PRINT ACTIONS =================
@@ -325,11 +523,34 @@ export const EvaluationsView = () => {
       addToast({
         type: 'info',
         title: 'Bulk Export Started',
-        message: `Generating evaluation PDFs for ${filteredStudents.length} students...`
+        message: `Loading saved remarks & generating evaluation PDFs for ${filteredStudents.length} students...`
       });
 
+      // Fetch any uncached student_scores records so bulk PDFs use exact saved MySQL remarks
+      const missingStudents = filteredStudents.filter((st) => st?.id && !savedScoresByStudent[st.id]);
+      if (missingStudents.length > 0) {
+        const fetchedEntries = await Promise.all(
+          missingStudents.map(async (st) => {
+            try {
+              const clsId = selectedClassId !== 'ALL' ? selectedClassId : (st.classId || null);
+              const res = await scoreService.getStudentScores(st.id, null, clsId);
+              return res?.data ? [st.id, res.data] : null;
+            } catch {
+              return null;
+            }
+          })
+        );
+        const merged = {};
+        for (const entry of fetchedEntries) {
+          if (entry) merged[entry[0]] = entry[1];
+        }
+        if (Object.keys(merged).length > 0) {
+          setSavedScoresByStudent((prev) => ({ ...prev, ...merged }));
+        }
+      }
+
       // Allow DOM to render hidden report pages
-      await new Promise((r) => setTimeout(r, 450));
+      await new Promise((r) => setTimeout(r, 500));
 
       const reportElements = bulkContainerRef.current?.querySelectorAll('.ecc-bulk-report-page');
       if (!reportElements || reportElements.length === 0) {
@@ -765,9 +986,9 @@ export const EvaluationsView = () => {
                   courseLevel={selectedCourse}
                   termName={evaluationPeriod}
                   reportDate={reportDate}
-                  evaluationData={currentStudent.evaluationData}
-                  teacherComments={currentStudent.teacherComments}
-                  foreignTeacherComments={currentStudent.foreignTeacherComments}
+                  evaluationData={currentReportProps.evaluationData}
+                  teacherComments={currentReportProps.teacherComments}
+                  foreignTeacherComments={currentReportProps.foreignTeacherComments}
                   leadTeacher={currentStudent.teacher || 'Teacher Sophea'}
                   foreignTeacherName=""
                   localTeacherName={currentStudent.teacher || 'Teacher Sophea'}
@@ -927,6 +1148,9 @@ export const EvaluationsView = () => {
           courseLevel={selectedCourse}
           termName={evaluationPeriod}
           reportDate={reportDate}
+          evaluationData={currentReportProps.evaluationData}
+          teacherComments={currentReportProps.teacherComments}
+          foreignTeacherComments={currentReportProps.foreignTeacherComments}
           leadTeacher={currentStudent?.teacher || 'Teacher Sophea'}
           foreignTeacher=""
         />
@@ -972,7 +1196,7 @@ export const EvaluationsView = () => {
 
               <div>
                 <label className="block text-slate-600 dark:text-slate-300 font-semibold mb-1">
-                  {t('evaluations.criteria_daily', '2. Daily Obs (ការសង្កេតប្រចាំថ្ងៃ)')} / 15
+                  {t('evaluations.criteria_daily', '2. Daily Conversation (ការសន្ទនាជាប្រចាំថ្ងៃ)')} / 15
                 </label>
                 <input
                   type="number"
@@ -987,7 +1211,7 @@ export const EvaluationsView = () => {
 
               <div>
                 <label className="block text-slate-600 dark:text-slate-300 font-semibold mb-1">
-                  {t('evaluations.criteria_weekly', '3. Weekly Obs (ការសង្កេតប្រចាំសប្តាហ៍)')} / 20
+                  {t('evaluations.criteria_weekly', '3. Weekly Conversation (ការសន្ទនាជាប្រចាំសប្តាហ៍)')} / 20
                 </label>
                 <input
                   type="number"
@@ -1002,7 +1226,7 @@ export const EvaluationsView = () => {
 
               <div>
                 <label className="block text-slate-600 dark:text-slate-300 font-semibold mb-1">
-                  {t('evaluations.criteria_native', '4. Native Test (តេស្តជាមួយបរទេស)')} / 30
+                  {t('evaluations.criteria_native', '4. Test with Foreign Teacher (ការធ្វើតេស្តជាមួយបរទេស)')} / 30
                 </label>
                 <input
                   type="number"
@@ -1017,7 +1241,7 @@ export const EvaluationsView = () => {
 
               <div className="sm:col-span-2">
                 <label className="block text-slate-600 dark:text-slate-300 font-semibold mb-1">
-                  {t('evaluations.criteria_final', '5. Final Exam (ការប្រឡងបញ្ចប់)')} / 25
+                  {t('evaluations.criteria_final', '5. Final Exam (ប្រឡងបញ្ចប់)')} / 25
                 </label>
                 <input
                   type="number"
@@ -1066,24 +1290,61 @@ export const EvaluationsView = () => {
             </select>
           </div>
 
-          {/* Local Teacher Comments (Khmer) */}
-          <div>
-            <label className="block font-semibold text-slate-700 dark:text-[#CBD5E1] mb-1">
-              {t('evaluations.local_teacher_remarks', 'Local Teacher Comments (Khmer)')}
-            </label>
-            {localTeacherComments.map((cm, i) => (
-              <input
-                key={i}
-                type="text"
-                value={cm}
-                onChange={(e) => {
-                  const copy = [...localTeacherComments];
-                  copy[i] = e.target.value;
-                  setLocalTeacherComments(copy);
-                }}
-                className="w-full px-3 py-1.5 mb-1.5 rounded-lg border border-slate-200 dark:border-[#29364D] bg-white dark:bg-[#1E293B] text-slate-800 dark:text-[#F8FAFC] text-xs font-siemreap"
-              />
-            ))}
+          {/* Local & Foreign Teacher Remarks Header + 500-Variation Auto-Generate */}
+          <div className="p-3 rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-slate-800 dark:text-[#F8FAFC]">
+                {t('evaluations.bilingual_remarks', 'Bilingual Teacher Remarks (3 Khmer + 3 English)')}
+              </span>
+              <button
+                type="button"
+                onClick={handleGenerateEvaluationRemarks}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold shadow-2xs transition-colors cursor-pointer"
+              >
+                <Sparkles size={12} />
+                <span>Auto-Generate (500 Bank)</span>
+              </button>
+            </div>
+
+            {/* Local Teacher Comments (Khmer) */}
+            <div>
+              <label className="block font-semibold text-slate-700 dark:text-[#CBD5E1] mb-1">
+                {t('evaluations.local_teacher_remarks', 'Local Teacher Comments (Khmer — 3 Lines)')}
+              </label>
+              {localTeacherComments.map((cm, i) => (
+                <input
+                  key={`kh-${i}`}
+                  type="text"
+                  value={cm}
+                  onChange={(e) => {
+                    const copy = [...localTeacherComments];
+                    copy[i] = e.target.value;
+                    setLocalTeacherComments(copy);
+                  }}
+                  className="w-full px-3 py-1.5 mb-1.5 rounded-lg border border-slate-200 dark:border-[#29364D] bg-white dark:bg-[#1E293B] text-slate-800 dark:text-[#F8FAFC] text-xs font-siemreap"
+                />
+              ))}
+            </div>
+
+            {/* Foreign Teacher Comments (English) */}
+            <div>
+              <label className="block font-semibold text-slate-700 dark:text-[#CBD5E1] mb-1">
+                {t('evaluations.foreign_teacher_remarks', 'Foreign Teacher Comments (English — 3 Lines)')}
+              </label>
+              {foreignTeacherComments.map((cm, i) => (
+                <textarea
+                  key={`en-${i}`}
+                  rows={2}
+                  value={cm}
+                  onChange={(e) => {
+                    const copy = [...foreignTeacherComments];
+                    copy[i] = e.target.value;
+                    setForeignTeacherComments(copy);
+                  }}
+                  className="w-full px-3 py-1.5 mb-1.5 rounded-lg border border-slate-200 dark:border-[#29364D] bg-white dark:bg-[#1E293B] text-slate-800 dark:text-[#F8FAFC] text-xs italic"
+                />
+              ))}
+            </div>
           </div>
 
           {/* Teacher's Remarks */}
@@ -1110,9 +1371,10 @@ export const EvaluationsView = () => {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs transition-colors cursor-pointer text-xs"
+              disabled={isSavingEvaluation}
+              className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs transition-colors cursor-pointer text-xs disabled:opacity-50"
             >
-              {t('evaluations.save_evaluation', 'Save Evaluation')}
+              {isSavingEvaluation ? 'Saving...' : t('evaluations.save_evaluation', 'Save Evaluation')}
             </button>
           </div>
         </form>
@@ -1137,9 +1399,9 @@ export const EvaluationsView = () => {
             courseLevel={selectedCourse}
             termName={evaluationPeriod}
             reportDate={reportDate}
-            evaluationData={currentStudent.evaluationData}
-            teacherComments={currentStudent.teacherComments}
-            foreignTeacherComments={currentStudent.foreignTeacherComments}
+            evaluationData={currentReportProps.evaluationData}
+            teacherComments={currentReportProps.teacherComments}
+            foreignTeacherComments={currentReportProps.foreignTeacherComments}
             leadTeacher={currentStudent.teacher || 'Teacher Sophea'}
             foreignTeacherName=""
             localTeacherName={currentStudent.teacher || 'Teacher Sophea'}
@@ -1160,23 +1422,26 @@ export const EvaluationsView = () => {
             pointerEvents: 'none'
           }}
         >
-          {filteredStudents.map((st, idx) => (
-            <div key={`bulk-sheet-${st.id || idx}`} className="ecc-bulk-report-page mb-8">
-              <EccOfficialPdfTemplate
-                student={st}
-                academicYear={academicYear}
-                courseLevel={selectedCourse}
-                termName={evaluationPeriod}
-                reportDate={reportDate}
-                evaluationData={st.evaluationData}
-                teacherComments={st.teacherComments}
-                foreignTeacherComments={st.foreignTeacherComments}
-                leadTeacher={st.teacher || 'Teacher Sophea'}
-                foreignTeacherName=""
-                localTeacherName={st.teacher || 'Teacher Sophea'}
-              />
-            </div>
-          ))}
+          {filteredStudents.map((st, idx) => {
+            const stProps = mapScoreRecordToReportProps(st, savedScoresByStudent[st.id]);
+            return (
+              <div key={`bulk-sheet-${st.id || idx}`} className="ecc-bulk-report-page mb-8">
+                <EccOfficialPdfTemplate
+                  student={st}
+                  academicYear={academicYear}
+                  courseLevel={selectedCourse}
+                  termName={evaluationPeriod}
+                  reportDate={reportDate}
+                  evaluationData={stProps.evaluationData}
+                  teacherComments={stProps.teacherComments}
+                  foreignTeacherComments={stProps.foreignTeacherComments}
+                  leadTeacher={st.teacher || 'Teacher Sophea'}
+                  foreignTeacherName=""
+                  localTeacherName={st.teacher || 'Teacher Sophea'}
+                />
+              </div>
+            );
+          })}
         </div>
       )}
     </motion.div>

@@ -184,17 +184,65 @@ body, header, aside, main, nav, .theme-transition {
   background: rgba(148, 163, 184, 0.6);
 }
 
-/* Evaluation Sheet Document Exclusion (Preserve pure white A4 paper format) */
+/* Evaluation Sheet Document Exclusion (Preserve pure white A4 paper format in both Light & Dark modes) */
 .ecc-report-document,
-.ecc-report-document *,
 .dark .ecc-report-document,
-.dark .ecc-report-document * {
-  background-color: inherit;
-  color: inherit;
-}
-.ecc-report-document,
-.dark .ecc-report-document {
+.ecc-official-pdf-document,
+.dark .ecc-official-pdf-document {
   background-color: #ffffff !important;
   color: #0f172a !important;
+  color-scheme: light;
+}
+
+.dark .ecc-report-document .bg-white,
+.dark .ecc-official-pdf-document .bg-white {
+  background-color: #ffffff !important;
+}
+
+.dark .ecc-report-document .bg-slate-50,
+.dark .ecc-official-pdf-document .bg-slate-50 {
+  background-color: #f8fafc !important;
+}
+
+.dark .ecc-report-document .border-slate-300,
+.dark .ecc-official-pdf-document .border-slate-300 {
+  border-color: #cbd5e1 !important;
+}
+
+.dark .ecc-report-document .text-slate-900,
+.dark .ecc-official-pdf-document .text-slate-900 {
+  color: #0f172a !important;
+}
+
+.dark .ecc-report-document .text-slate-950,
+.dark .ecc-official-pdf-document .text-slate-950 {
+  color: #020617 !important;
+}
+
+.dark .ecc-report-document .text-slate-800,
+.dark .ecc-official-pdf-document .text-slate-800 {
+  color: #1e293b !important;
+}
+
+.dark .ecc-report-document .text-slate-700,
+.dark .ecc-official-pdf-document .text-slate-700 {
+  color: #334155 !important;
+}
+
+.dark .ecc-report-document .text-slate-400,
+.dark .ecc-official-pdf-document .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+.dark .ecc-report-document th,
+.dark .ecc-official-pdf-document th {
+  background-color: #ffffff !important;
+  color: #b91c1c !important;
+  border-color: #000000 !important;
+}
+
+.dark .ecc-report-document tbody tr:hover,
+.dark .ecc-official-pdf-document tbody tr:hover {
+  background-color: transparent !important;
 }
 

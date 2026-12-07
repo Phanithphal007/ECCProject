@@ -1,12 +1,11 @@
-import { useState, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useMemo, useRef, useEffect } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Users, 
   UserCheck, 
   UserMinus, 
-  User, 
   GraduationCap, 
   Search, 
   Download, 
@@ -28,15 +27,23 @@ import {
   AlertCircle,
   X,
   Layers,
-  Sparkles
+  Sparkles,
+  MoreHorizontal,
+  CreditCard,
+  Receipt,
+  FileText,
+  Activity,
+  Phone
 } from 'lucide-react';
 import { useApp } from '../context/useApp';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
-import StudentAvatarPicker from '../components/StudentAvatarPicker';
-import { getStudentAvatarUrl, DEFAULT_STUDENT_AVATAR } from '../constants/avatars';
+import { EvaluationPreviewModal } from '../components/evaluation/EvaluationPreviewModal';
+import StudentProfilePhotoUpload from '../components/StudentProfilePhotoUpload';
+import { getStudentThumbnailUrl, DEFAULT_STUDENT_AVATAR } from '../constants/avatars';
 import { formatGrade, formatStudentName, formatAttendanceRate, toKhmerDigits } from '../utils/formatters';
 import { getOfficialStudentId } from '../utils/studentId';
+import { OFFICIAL_INSTITUTION } from '../constants/institution';
 
 const ALL_GRADES = [
   'Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 6',
@@ -49,11 +56,14 @@ export const StudentsView = () => {
   const lang = i18n.language;
   const { 
     students, 
-    setStudents, 
-    classes, 
-    subjects,
+    studentsLoading,
+    studentsError,
+    refreshStudents,
+    classes = [], 
+    subjects = [],
     setSelectedStudent, 
     setIsAddStudentOpen, 
+    registerAndEnrollStudent,
     updateStudent,
     archiveStudent,
     deleteStudent,
@@ -85,13 +95,20 @@ export const StudentsView = () => {
   const [targetClassId, setTargetClassId] = useState('');
   const [targetStatus, setTargetStatus] = useState('Active');
 
+  // Dropdown menu state
+  const [openDropdownId, setOpenDropdownId] = useState(null);
+  const dropdownRef = useRef(null);
+
   // Single Item Modals
   const [studentToEdit, setStudentToEdit] = useState(null);
-  const [showCustomEditAvatar, setShowCustomEditAvatar] = useState(false);
   const [studentToArchive, setStudentToArchive] = useState(null);
   const [studentToDelete, setStudentToDelete] = useState(null);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [importDataText, setImportDataText] = useState('');
+
+  // Evaluation Report PDF Modal
+  const [studentForReport, setStudentForReport] = useState(null);
+  const [isReportOpen, setIsReportOpen] = useState(false);
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -99,20 +116,48 @@ export const StudentsView = () => {
 
   const printRef = useRef(null);
 
-  // Statistics calculation
+  // Close row dropdown on outside click or escape
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setOpenDropdownId(null);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setOpenDropdownId(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
+
+  // 6 Statistics Cards Calculated Dynamically from MySQL Data
   const stats = useMemo(() => {
     const total = students.length;
     const active = students.filter(s => s.status === 'Active').length;
     const inactive = students.filter(s => s.status === 'Inactive' || s.status === 'Archived' || s.status === 'Withdrawn').length;
-    const male = students.filter(s => s.gender === 'Male').length;
-    const female = students.filter(s => s.gender === 'Female').length;
-    const primary = students.filter(s => {
-      const match = s.grade && s.grade.match(/\d+/);
-      const num = match ? parseInt(match[0], 10) : 0;
-      return num >= 1 && num <= 6;
+    
+    // Total Enrollments: active students enrolled in a class
+    const totalEnrollments = students.filter(s => s.status === 'Active' && (s.classId || s.className)).length;
+    
+    // Average Attendance %
+    const studentsWithAttendance = students.filter(s => typeof s.attendanceRate === 'number' && !isNaN(s.attendanceRate));
+    const avgAttendance = studentsWithAttendance.length > 0
+      ? Math.round(studentsWithAttendance.reduce((acc, s) => acc + s.attendanceRate, 0) / studentsWithAttendance.length)
+      : 0;
+
+    // Outstanding Payments: Unpaid, Partial, or Overdue
+    const outstandingPayments = students.filter(s => {
+      const p = s.paymentStatus || s.tuitionStatus || 'Unpaid';
+      return ['Unpaid', 'Partial', 'Overdue'].includes(p);
     }).length;
-    const secondary = total - primary;
-    return { total, active, inactive, male, female, primary, secondary };
+
+    return { total, active, inactive, totalEnrollments, avgAttendance, outstandingPayments };
   }, [students]);
 
   // Check if any filter is active
@@ -146,12 +191,14 @@ export const StudentsView = () => {
     return students.filter((s) => {
       const q = search.trim().toLowerCase();
       if (q) {
-        const officialId = getOfficialStudentId(s);
+        const officialId = getOfficialStudentId(s).toLowerCase();
         const matchName = s.name && s.name.toLowerCase().includes(q);
         const matchKhmer = s.khmerName && s.khmerName.includes(q);
-        const matchId = (s.id && s.id.toLowerCase().includes(q)) || (s.studentId && s.studentId.includes(q)) || officialId.includes(q);
+        const matchId = (s.id && String(s.id).toLowerCase().includes(q)) || 
+                        (s.studentId && String(s.studentId).toLowerCase().includes(q)) || 
+                        officialId.includes(q);
         const matchGuardian = s.guardianName && s.guardianName.toLowerCase().includes(q);
-        const matchPhone = s.guardianPhone && s.guardianPhone.includes(q);
+        const matchPhone = (s.guardianPhone && s.guardianPhone.includes(q)) || (s.studentPhone && s.studentPhone.includes(q));
         if (!matchName && !matchKhmer && !matchId && !matchGuardian && !matchPhone) {
           return false;
         }
@@ -164,7 +211,13 @@ export const StudentsView = () => {
         if (!matchesSubj) return false;
       }
       if (genderFilter !== 'All' && s.gender !== genderFilter) return false;
-      if (statusFilter !== 'All' && s.status !== statusFilter) return false;
+      if (statusFilter !== 'All') {
+        if (statusFilter === 'Inactive') {
+          if (!['Inactive', 'Withdrawn', 'Archived'].includes(s.status)) return false;
+        } else if (s.status !== statusFilter) {
+          return false;
+        }
+      }
       
       if (attendanceFilter !== 'All') {
         const rate = s.attendanceRate || 0;
@@ -176,7 +229,13 @@ export const StudentsView = () => {
 
       const currentPayment = s.paymentStatus || s.tuitionStatus || 'Unpaid';
       if (tuitionFilter !== 'All' && currentPayment !== tuitionFilter) return false;
-      if (evalFilter !== 'All' && s.evaluationStatus !== evalFilter) return false;
+      if (evalFilter !== 'All') {
+        if (evalFilter === 'Needs Evaluation') {
+          if (s.evaluationStatus === 'Evaluated') return false;
+        } else if (s.evaluationStatus !== evalFilter) {
+          return false;
+        }
+      }
 
       return true;
     });
@@ -276,7 +335,7 @@ export const StudentsView = () => {
       `"${(s.guardianName || '').replace(/"/g, '""')}"`,
       `"${s.guardianPhone || ''}"`,
       `"${s.attendanceRate || 0}"`,
-      `"${s.tuitionStatus || ''}"`,
+      `"${s.tuitionStatus || s.paymentStatus || 'Unpaid'}"`,
       `"${s.evaluationStatus || ''}"`,
       `"${s.status || ''}"`
     ]);
@@ -294,17 +353,23 @@ export const StudentsView = () => {
 
     addToast({
       type: 'success',
-      title: t('students.export_toast_title'),
-      message: t('students.export_toast_msg')
+      title: t('students.export_toast_title', 'CSV Export Complete'),
+      message: t('students.export_toast_msg', 'Student roster successfully exported with Khmer UTF-8 encoding.')
     });
   };
 
-  // Print Handlers
   const handlePrint = () => {
     window.print();
   };
 
-  // Delete Confirm
+  // Open Evaluation Report
+  const handleOpenEvaluationReport = (student) => {
+    setStudentForReport(student);
+    setIsReportOpen(true);
+    setOpenDropdownId(null);
+  };
+
+  // Single Delete Confirm
   const handleDeleteConfirm = () => {
     if (!studentToDelete) return;
     deleteStudent(studentToDelete.id);
@@ -312,7 +377,7 @@ export const StudentsView = () => {
     setStudentToDelete(null);
   };
 
-  // Archive Confirm
+  // Single Archive Confirm
   const handleArchiveConfirm = () => {
     if (!studentToArchive) return;
     archiveStudent(studentToArchive.id);
@@ -345,71 +410,88 @@ export const StudentsView = () => {
     setSelectedIds([]);
   };
 
-  // CSV/JSON Data Import Handler
-  const handleImportSubmit = (e) => {
+  // CSV/JSON Data Import Handler (Persists directly to MySQL)
+  const handleImportSubmit = async (e) => {
     e.preventDefault();
     if (!importDataText.trim()) return;
 
     try {
-      const lines = importDataText.trim().split('\n');
-      const newLearners = [];
+      const lines = importDataText.trim().split('\n').filter((l) => l.trim() !== '');
+      const parsedLearners = [];
+      const fallbackActiveClass = classes.find((c) => c.status === 'Active') || classes[0];
 
-      lines.forEach((line, idx) => {
+      lines.forEach((line) => {
         const parts = line.split(',').map(p => p.trim());
-        if (parts.length >= 2) {
+        if (parts.length >= 2 && parts[0].toLowerCase() !== 'name') {
           const name = parts[0];
           const khmerName = parts[1] || '';
           const gender = parts[2] === 'Female' ? 'Female' : 'Male';
-          const grade = parts[3] || 'Grade 4';
-          const className = parts[4] || `${grade} Cohort`;
-          const guardianName = parts[5] || 'Guardian';
-          const guardianPhone = parts[6] || '+855 12 000 000';
+          const grade = parts[3] || fallbackActiveClass?.gradeLevel || 'Grade 4';
+          const rawClassName = parts[4] || '';
+          const matchedClass = classes.find(
+            (c) => c.name.toLowerCase() === rawClassName.toLowerCase() || c.code?.toLowerCase() === rawClassName.toLowerCase()
+          ) || classes.find((c) => c.gradeLevel === grade && c.status === 'Active') || fallbackActiveClass;
 
-          newLearners.push({
-            id: `STU-IMP-${Date.now().toString().slice(-4)}${idx}`,
+          const guardianName = parts[5] || '';
+          const guardianPhone = parts[6] || '';
+
+          parsedLearners.push({
             name,
             khmerName,
             gender,
-            grade,
-            className,
+            grade: matchedClass?.gradeLevel || grade,
+            classId: matchedClass?.id,
+            className: matchedClass?.name || rawClassName,
             guardianName,
             guardianPhone,
-            teacher: 'Teacher Sophea Heng',
-            attendanceRate: 100,
-            tuitionStatus: 'Paid',
-            evaluationStatus: 'Needs Evaluation',
+            tuitionStatus: 'Unpaid',
+            paymentStatus: 'Unpaid',
             status: 'Active',
-            avatar: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80'
+            avatar: DEFAULT_STUDENT_AVATAR
           });
         }
       });
 
-      if (newLearners.length > 0) {
-        setStudents(prev => [...newLearners, ...prev]);
-        addToast({
-          type: 'success',
-          title: t('students.import_modal_title'),
-          message: `Successfully imported ${newLearners.length} student(s).`
-        });
-        setIsImportModalOpen(false);
-        setImportDataText('');
-      } else {
+      if (parsedLearners.length === 0) {
         addToast({
           type: 'error',
           title: 'Import Failed',
           message: 'Please follow the format: Name, Khmer Name, Gender, Grade, Class, Guardian, Phone'
         });
+        return;
       }
-    } catch {
+
+      if (!fallbackActiveClass?.id) {
+        addToast({
+          type: 'error',
+          title: 'No Active Class Available',
+          message: 'Please create an active English Class before importing students.'
+        });
+        return;
+      }
+
+      let importedCount = 0;
+      for (const learner of parsedLearners) {
+        await registerAndEnrollStudent(learner, learner.classId || fallbackActiveClass.id);
+        importedCount += 1;
+      }
+
+      addToast({
+        type: 'success',
+        title: t('students.import_modal_title', 'Import Successful'),
+        message: `Successfully registered and enrolled ${importedCount} student(s) in database.`
+      });
+      setIsImportModalOpen(false);
+      setImportDataText('');
+    } catch (err) {
       addToast({
         type: 'error',
         title: 'Import Error',
-        message: 'Could not parse the pasted student records.'
+        message: err?.response?.data?.error || err?.message || 'Could not import all student records.'
       });
     }
   };
 
-  // Format numbers for display
   const numDisplay = (val) => (lang === 'km' ? toKhmerDigits(val) : val);
 
   return (
@@ -418,11 +500,17 @@ export const StudentsView = () => {
       <div className="hidden print:block mb-6 border-b-2 border-slate-900 pb-4">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold uppercase tracking-wider text-slate-900">
-              English for Communication Centre (ECC)
+            <h2 className="text-base font-bold text-slate-900" style={{ fontFamily: '"Moul", serif' }}>
+              {OFFICIAL_INSTITUTION.khmerName}
+            </h2>
+            <h1 className="text-xl font-bold uppercase tracking-wider text-slate-900 mt-0.5">
+              {OFFICIAL_INSTITUTION.englishName} ({OFFICIAL_INSTITUTION.shortName})
             </h1>
+            <p className="text-xs font-medium text-slate-700">
+              {OFFICIAL_INSTITUTION.department}
+            </p>
             <p className="text-sm font-semibold text-slate-700 mt-1">
-              Official Student Enrollment & Performance Roster (Grade 1–12)
+              Official Student Enrollment & Academic Roster (Grade 1–12)
             </p>
           </div>
           <div className="text-right text-xs text-slate-600">
@@ -432,188 +520,229 @@ export const StudentsView = () => {
         </div>
       </div>
 
-      {/* Screen Page Header */}
-      <div className="print:hidden flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
-        <div>
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              {t('students.title')}
-            </h1>
-            <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/60">
-              {t('students.grade_badge')}
-            </span>
-            <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-              {t('students.roster_badge')}
-            </span>
+      {/* 1. Page Header with Breadcrumbs & Primary Actions */}
+      <div className="print:hidden bg-white dark:bg-[#111C32] p-6 rounded-2xl border border-slate-200/80 dark:border-[#29364D] shadow-xs">
+        {/* Breadcrumb Navigation */}
+        <nav className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 mb-2">
+          <Link to="/admin" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+            Dashboard
+          </Link>
+          <ChevronRight size={13} className="text-slate-400" />
+          <span className="font-semibold text-slate-700 dark:text-slate-300">
+            {t('students.title', 'Student Management')}
+          </span>
+        </nav>
+
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-3 flex-wrap">
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                {t('students.title', 'Student Management')}
+              </h1>
+              <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800">
+                {students.length} Total Learners
+              </span>
+              <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800">
+                {stats.active} Active
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
+              {t('students.subtitle', 'Manage student profiles, enrollment, academic performance, and payments.')}
+            </p>
           </div>
-          <p className="text-xs text-slate-500 mt-1.5 max-w-2xl">
-            {t('students.subtitle')}
-          </p>
-        </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            onClick={() => exportStudentsToCSV(filteredStudents, `ECC_Students_${new Date().toISOString().slice(0, 10)}.csv`)}
-            className="px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-            title={t('students.export_csv')}
-          >
-            <Download size={14} className="text-slate-500" />
-            <span>{t('students.export_csv')}</span>
-          </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={() => exportStudentsToCSV(filteredStudents, `ECC_Students_${new Date().toISOString().slice(0, 10)}.csv`)}
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-[#29364D] text-slate-700 dark:text-[#CBD5E1] hover:bg-slate-50 dark:hover:bg-[#29364D] hover:text-indigo-600 dark:hover:text-indigo-400 text-xs font-semibold shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+              title={t('students.export_csv', 'Export CSV')}
+            >
+              <Download size={14} className="text-slate-500 dark:text-slate-400" />
+              <span>{t('students.export_csv', 'Export CSV')}</span>
+            </button>
 
-          <button
-            onClick={() => setIsImportModalOpen(true)}
-            className="px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-            title={t('students.import_students')}
-          >
-            <Upload size={14} className="text-slate-500" />
-            <span>{t('students.import_students')}</span>
-          </button>
+            <button
+              onClick={() => setIsImportModalOpen(true)}
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-[#29364D] text-slate-700 dark:text-[#CBD5E1] hover:bg-slate-50 dark:hover:bg-[#29364D] hover:text-indigo-600 dark:hover:text-indigo-400 text-xs font-semibold shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+              title={t('students.import_students', 'Import')}
+            >
+              <Upload size={14} className="text-slate-500 dark:text-slate-400" />
+              <span>{t('students.import_students', 'Import')}</span>
+            </button>
 
-          <button
-            onClick={handlePrint}
-            className="px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-            title={t('students.print_roster')}
-          >
-            <Printer size={14} className="text-slate-500" />
-            <span>{t('students.print_roster')}</span>
-          </button>
+            <button
+              onClick={handlePrint}
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-[#29364D] text-slate-700 dark:text-[#CBD5E1] hover:bg-slate-50 dark:hover:bg-[#29364D] hover:text-indigo-600 dark:hover:text-indigo-400 text-xs font-semibold shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+              title={t('students.print_roster', 'Print')}
+            >
+              <Printer size={14} className="text-slate-500 dark:text-slate-400" />
+              <span>{t('students.print_roster', 'Print')}</span>
+            </button>
 
-          <button
-            onClick={() => setIsAddStudentOpen(true)}
-            className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Plus size={15} />
-            <span>{t('students.register_student')}</span>
-          </button>
+            <button
+              onClick={() => setIsAddStudentOpen(true)}
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+            >
+              <Plus size={15} />
+              <span>{t('students.register_student', 'Register New Student')}</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Statistics Dashboard Cards (6 Top Cards) */}
+      {/* API Error Alert Banner (Never disguise failed API requests as empty data) */}
+      {studentsError && (
+        <div className="print:hidden p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 text-rose-800 dark:text-rose-200 text-xs">
+            <AlertCircle size={18} className="text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold text-sm">Failed to Load Student Roster</p>
+              <p className="mt-0.5 text-rose-700 dark:text-rose-300">{studentsError}</p>
+            </div>
+          </div>
+          <button
+            onClick={() => refreshStudents()}
+            className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center gap-1.5 self-start sm:self-center cursor-pointer shrink-0"
+          >
+            <RotateCcw size={13} />
+            <span>Retry Sync</span>
+          </button>
+        </div>
+      )}
+
+      {/* 2. Modern 6 Statistics Cards (Real MySQL Data) */}
       <div className="print:hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
-        {/* Total Students */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs hover:border-indigo-200 transition-all">
+        {/* Card 1: Total Students */}
+        <div className="bg-white dark:bg-[#111C32] p-4 rounded-2xl border border-slate-200/80 dark:border-[#29364D] shadow-xs hover:border-indigo-300 dark:hover:border-indigo-600 transition-all">
           <div className="flex items-center justify-between text-slate-400">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              {t('students.stat_total')}
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              {t('students.stat_total', 'Total Students')}
             </span>
-            <div className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
+            <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
               <Users size={16} />
             </div>
           </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-bold text-slate-900 tracking-tight font-heading">
+          <div className="mt-3 flex items-baseline justify-between">
+            <span className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
               {numDisplay(stats.total)}
             </span>
-            <span className="text-[11px] text-emerald-600 font-medium">100%</span>
+            <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-1.5 py-0.5 rounded-md">
+              100%
+            </span>
           </div>
+          <p className="text-[11px] text-slate-400 mt-1">Official student roster</p>
         </div>
 
-        {/* Active Students */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs hover:border-emerald-200 transition-all">
+        {/* Card 2: Active Students */}
+        <div className="bg-white dark:bg-[#111C32] p-4 rounded-2xl border border-slate-200/80 dark:border-[#29364D] shadow-xs hover:border-emerald-300 dark:hover:border-emerald-600 transition-all">
           <div className="flex items-center justify-between text-slate-400">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              {t('students.stat_active')}
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              {t('students.stat_active', 'Active Students')}
             </span>
-            <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
+            <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
               <UserCheck size={16} />
             </div>
           </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-bold text-slate-900 tracking-tight font-heading">
+          <div className="mt-3 flex items-baseline justify-between">
+            <span className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
               {numDisplay(stats.active)}
             </span>
-            <span className="text-[11px] text-emerald-600 font-medium">
+            <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded-md">
               {numDisplay(stats.total > 0 ? Math.round((stats.active / stats.total) * 100) : 0)}%
             </span>
           </div>
+          <p className="text-[11px] text-slate-400 mt-1">Currently in session</p>
         </div>
 
-        {/* Inactive Students */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs hover:border-amber-200 transition-all">
+        {/* Card 3: Inactive Students */}
+        <div className="bg-white dark:bg-[#111C32] p-4 rounded-2xl border border-slate-200/80 dark:border-[#29364D] shadow-xs hover:border-amber-300 dark:hover:border-amber-600 transition-all">
           <div className="flex items-center justify-between text-slate-400">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              {t('students.stat_inactive')}
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              {t('students.stat_inactive', 'Inactive Students')}
             </span>
-            <div className="p-1.5 rounded-lg bg-amber-50 text-amber-600">
+            <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">
               <UserMinus size={16} />
             </div>
           </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-bold text-slate-900 tracking-tight font-heading">
+          <div className="mt-3 flex items-baseline justify-between">
+            <span className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
               {numDisplay(stats.inactive)}
             </span>
-            <span className="text-[11px] text-slate-400 font-medium">
+            <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.5 rounded-md">
               {numDisplay(stats.total > 0 ? Math.round((stats.inactive / stats.total) * 100) : 0)}%
             </span>
           </div>
+          <p className="text-[11px] text-slate-400 mt-1">Archived or withdrawn</p>
         </div>
 
-        {/* Male Students */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs hover:border-blue-200 transition-all">
+        {/* Card 4: Total Enrollments */}
+        <div className="bg-white dark:bg-[#111C32] p-4 rounded-2xl border border-slate-200/80 dark:border-[#29364D] shadow-xs hover:border-blue-300 dark:hover:border-blue-600 transition-all">
           <div className="flex items-center justify-between text-slate-400">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              {t('students.stat_male')}
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Total Enrollments
             </span>
-            <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600">
-              <User size={16} />
-            </div>
-          </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-bold text-slate-900 tracking-tight font-heading">
-              {numDisplay(stats.male)}
-            </span>
-            <span className="text-[11px] text-slate-400 font-medium">
-              {numDisplay(stats.total > 0 ? Math.round((stats.male / stats.total) * 100) : 0)}%
-            </span>
-          </div>
-        </div>
-
-        {/* Female Students */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs hover:border-indigo-200 transition-all">
-          <div className="flex items-center justify-between text-slate-400">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              {t('students.stat_female')}
-            </span>
-            <div className="p-1.5 rounded-lg bg-indigo-50 text-[#4338CA]">
-              <User size={16} />
-            </div>
-          </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-bold text-slate-900 tracking-tight font-heading">
-              {numDisplay(stats.female)}
-            </span>
-            <span className="text-[11px] text-slate-400 font-medium">
-              {numDisplay(stats.total > 0 ? Math.round((stats.female / stats.total) * 100) : 0)}%
-            </span>
-          </div>
-        </div>
-
-        {/* Students by Grade (Primary vs Secondary) */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs hover:border-indigo-200 transition-all">
-          <div className="flex items-center justify-between text-slate-400">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              {t('students.stat_by_grade')}
-            </span>
-            <div className="p-1.5 rounded-lg bg-rose-50 text-rose-600">
+            <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
               <GraduationCap size={16} />
             </div>
           </div>
-          <div className="mt-2">
-            <div className="flex items-baseline justify-between">
-              <span className="text-2xl font-bold text-slate-900 tracking-tight font-heading">
-                {numDisplay(stats.primary)}
-              </span>
-              <span className="text-[10px] text-slate-500 font-medium">
-                P: {numDisplay(stats.primary)} • S: {numDisplay(stats.secondary)}
-              </span>
+          <div className="mt-3 flex items-baseline justify-between">
+            <span className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              {numDisplay(stats.totalEnrollments)}
+            </span>
+            <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.5 rounded-md">
+              {classes.length} Classes
+            </span>
+          </div>
+          <p className="text-[11px] text-slate-400 mt-1">Classroom placements</p>
+        </div>
+
+        {/* Card 5: Average Attendance */}
+        <div className="bg-white dark:bg-[#111C32] p-4 rounded-2xl border border-slate-200/80 dark:border-[#29364D] shadow-xs hover:border-emerald-300 dark:hover:border-emerald-600 transition-all">
+          <div className="flex items-center justify-between text-slate-400">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Avg Attendance
+            </span>
+            <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
+              <Activity size={16} />
             </div>
           </div>
+          <div className="mt-3 flex items-baseline justify-between">
+            <span className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight">
+              {numDisplay(stats.avgAttendance)}%
+            </span>
+            <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-md ${
+              stats.avgAttendance >= 90 ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-600'
+            }`}>
+              {stats.avgAttendance >= 90 ? 'High' : 'Moderate'}
+            </span>
+          </div>
+          <p className="text-[11px] text-slate-400 mt-1">Across all cohorts</p>
+        </div>
+
+        {/* Card 6: Outstanding Payments */}
+        <div className="bg-white dark:bg-[#111C32] p-4 rounded-2xl border border-slate-200/80 dark:border-[#29364D] shadow-xs hover:border-rose-300 dark:hover:border-rose-600 transition-all">
+          <div className="flex items-center justify-between text-slate-400">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Outstanding Due
+            </span>
+            <div className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400">
+              <CreditCard size={16} />
+            </div>
+          </div>
+          <div className="mt-3 flex items-baseline justify-between">
+            <span className="text-2xl font-extrabold text-rose-600 dark:text-rose-400 tracking-tight">
+              {numDisplay(stats.outstandingPayments)}
+            </span>
+            <span className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 px-1.5 py-0.5 rounded-md">
+              Unpaid
+            </span>
+          </div>
+          <p className="text-[11px] text-slate-400 mt-1">Pending tuition dues</p>
         </div>
       </div>
 
-      {/* Advanced Filter & Search Controls */}
-      <div className="print:hidden bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+      {/* 3. Search & 7 Filter Controls Toolbar */}
+      <div className="print:hidden bg-white dark:bg-[#111C32] p-5 rounded-2xl border border-slate-200/80 dark:border-[#29364D] shadow-xs space-y-4">
         {/* Top search & Reset button */}
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
           <div className="relative flex-1">
@@ -625,15 +754,15 @@ export const StudentsView = () => {
                 setSearch(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder={t('students.search_placeholder')}
-              className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all placeholder:text-slate-400 bg-slate-50/50 hover:bg-white"
+              placeholder={t('students.search_placeholder', 'Search by student name (Khmer/English), official ID, phone, or guardian...')}
+              className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-[#29364D] text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all placeholder:text-slate-400 bg-slate-50/50 dark:bg-[#1E293B] text-slate-800 dark:text-white"
             />
             {search && (
               <button
                 onClick={() => setSearch('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5 cursor-pointer"
               >
-                <X size={14} />
+                <X size={15} />
               </button>
             )}
           </div>
@@ -641,140 +770,141 @@ export const StudentsView = () => {
           {isFiltered && (
             <button
               onClick={handleResetFilters}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200/60 flex items-center gap-1.5 transition-colors self-start md:self-auto cursor-pointer"
+              className="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/40 border border-rose-200/60 dark:border-rose-900/50 flex items-center gap-1.5 transition-colors self-start md:self-auto cursor-pointer"
             >
               <RotateCcw size={14} />
-              <span>{t('students.reset_filters_btn')}</span>
+              <span>{t('students.reset_filters_btn', 'Reset Filters')}</span>
             </button>
           )}
         </div>
 
-        {/* Filter Dropdowns Grid: 7 Focused Filters (Class, Subject, Gender, Status, Attendance, Tuition, Evaluation) */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 pt-2 border-t border-slate-100">
+        {/* 7 Filter Dropdowns Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 pt-2 border-t border-slate-100 dark:border-[#29364D]">
           {/* 1. Class */}
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-              {t('students.filter_class')}
+            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+              {t('students.filter_class', 'Class')}
             </label>
             <select
               value={classFilter}
               onChange={(e) => { setClassFilter(e.target.value); setCurrentPage(1); }}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#29364D] bg-white dark:bg-[#1E293B] text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
             >
-              <option value="All">{t('students.filter_all_classes')}</option>
+              <option value="All">{t('students.filter_all_classes', 'All Classes')}</option>
               {classes.map(c => (
                 <option key={c.id} value={c.name}>{c.name}</option>
               ))}
             </select>
           </div>
 
-          {/* 3. Subject */}
+          {/* 2. Subject / Course */}
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-              {t('students.filter_subject')}
+            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+              {t('students.filter_subject', 'Subject')}
             </label>
             <select
               value={subjectFilter}
               onChange={(e) => { setSubjectFilter(e.target.value); setCurrentPage(1); }}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#29364D] bg-white dark:bg-[#1E293B] text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
             >
-              <option value="All">{t('students.filter_all_subjects')}</option>
+              <option value="All">{t('students.filter_all_subjects', 'All Subjects')}</option>
               {subjects.map(s => (
                 <option key={s.id} value={s.name}>{s.name}</option>
               ))}
             </select>
           </div>
 
-          {/* 4. Gender */}
+          {/* 3. Gender */}
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-              {t('students.filter_gender')}
+            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+              {t('students.filter_gender', 'Gender')}
             </label>
             <select
               value={genderFilter}
               onChange={(e) => { setGenderFilter(e.target.value); setCurrentPage(1); }}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#29364D] bg-white dark:bg-[#1E293B] text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
             >
-              <option value="All">{t('students.filter_all_genders')}</option>
-              <option value="Male">{t('common.male')}</option>
-              <option value="Female">{t('common.female')}</option>
+              <option value="All">{t('students.filter_all_genders', 'All Genders')}</option>
+              <option value="Male">{t('common.male', 'Male')}</option>
+              <option value="Female">{t('common.female', 'Female')}</option>
             </select>
           </div>
 
-          {/* 5. Status */}
+          {/* 4. Student Status */}
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-              {t('students.filter_status')}
+            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+              {t('students.filter_status', 'Status')}
             </label>
             <select
               value={statusFilter}
               onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#29364D] bg-white dark:bg-[#1E293B] text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
             >
-              <option value="All">{t('students.filter_all_statuses')}</option>
-              <option value="Active">{t('common.active')}</option>
-              <option value="Inactive">{t('common.inactive')}</option>
-              <option value="Archived">{t('common.archived')}</option>
-              <option value="Probation">{t('common.probation')}</option>
-              <option value="Graduated">{t('common.graduated')}</option>
-              <option value="Withdrawn">{t('common.withdrawn')}</option>
+              <option value="All">{t('students.filter_all_statuses', 'All Statuses')}</option>
+              <option value="Active">{t('common.active', 'Active')}</option>
+              <option value="Inactive">{t('common.inactive', 'Inactive')}</option>
+              <option value="Archived">{t('common.archived', 'Archived')}</option>
+              <option value="Probation">{t('common.probation', 'Probation')}</option>
+              <option value="Graduated">{t('common.graduated', 'Graduated')}</option>
+              <option value="Withdrawn">{t('common.withdrawn', 'Withdrawn')}</option>
             </select>
           </div>
 
-          {/* 6. Attendance */}
+          {/* 5. Attendance */}
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-              {t('students.filter_attendance')}
+            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+              {t('students.filter_attendance', 'Attendance')}
             </label>
             <select
               value={attendanceFilter}
               onChange={(e) => { setAttendanceFilter(e.target.value); setCurrentPage(1); }}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#29364D] bg-white dark:bg-[#1E293B] text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
             >
-              <option value="All">{t('students.filter_all_attendance')}</option>
-              <option value="Present">{t('common.present')} (&ge;90%)</option>
-              <option value="Late">{t('common.late')} (80-89%)</option>
-              <option value="Absent">{t('common.absent')} (&lt;80%)</option>
-              <option value="Excused">{t('common.excused')}</option>
+              <option value="All">{t('students.filter_all_attendance', 'All Attendance')}</option>
+              <option value="Present">{t('common.present', 'Present')} (&ge;90%)</option>
+              <option value="Late">{t('common.late', 'Late')} (80-89%)</option>
+              <option value="Absent">{t('common.absent', 'Absent')} (&lt;80%)</option>
+              <option value="Excused">{t('common.excused', 'Excused')}</option>
             </select>
           </div>
 
-          {/* 7. Tuition / Payment Status */}
+          {/* 6. Payment Status */}
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
               {t('students.payment_status', 'Payment Status')}
             </label>
             <select
               value={tuitionFilter}
               onChange={(e) => { setTuitionFilter(e.target.value); setCurrentPage(1); }}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#29364D] bg-white dark:bg-[#1E293B] text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
             >
               <option value="All">{t('students.filter_all_tuition', 'All Payments')}</option>
               <option value="Paid">{t('common.paid', 'Paid')}</option>
               <option value="Partial">{t('common.partial', 'Partial')}</option>
               <option value="Unpaid">{t('common.unpaid', 'Unpaid')}</option>
+              <option value="Overdue">Overdue</option>
             </select>
           </div>
 
-          {/* 8. Evaluation */}
+          {/* 7. Evaluation Status */}
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-              {t('students.filter_eval')}
+            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+              {t('students.filter_eval', 'Evaluation')}
             </label>
             <select
               value={evalFilter}
               onChange={(e) => { setEvalFilter(e.target.value); setCurrentPage(1); }}
-              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#29364D] bg-white dark:bg-[#1E293B] text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
             >
-              <option value="All">{t('students.filter_all_eval')}</option>
-              <option value="Evaluated">{t('common.evaluated')}</option>
-              <option value="Needs Evaluation">{t('common.needs_evaluation')}</option>
+              <option value="All">{t('students.filter_all_eval', 'All Evaluations')}</option>
+              <option value="Evaluated">{t('common.evaluated', 'Evaluated')}</option>
+              <option value="Needs Evaluation">{t('common.needs_evaluation', 'Needs Evaluation')}</option>
             </select>
           </div>
         </div>
       </div>
 
-      {/* Floating / Docked Bulk Actions Toolbar */}
+      {/* Floating Bulk Actions Bar */}
       <AnimatePresence>
         {selectedIds.length > 0 && (
           <motion.div
@@ -799,7 +929,7 @@ export const StudentsView = () => {
                 className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Layers size={13} />
-                <span>{t('students.bulk_assign_class')}</span>
+                <span>{t('students.bulk_assign_class', 'Assign Class')}</span>
               </button>
 
               <button
@@ -807,7 +937,7 @@ export const StudentsView = () => {
                 className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Sparkles size={13} />
-                <span>{t('students.bulk_change_status')}</span>
+                <span>{t('students.bulk_change_status', 'Change Status')}</span>
               </button>
 
               <button
@@ -818,7 +948,7 @@ export const StudentsView = () => {
                 className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Download size={13} />
-                <span>{t('students.bulk_export')}</span>
+                <span>{t('students.bulk_export', 'Export Selected')}</span>
               </button>
 
               <button
@@ -826,7 +956,7 @@ export const StudentsView = () => {
                 className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Printer size={13} />
-                <span>{t('students.bulk_print')}</span>
+                <span>{t('students.bulk_print', 'Print')}</span>
               </button>
 
               <button
@@ -834,13 +964,13 @@ export const StudentsView = () => {
                 className="px-3 py-1.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/40 font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Archive size={13} />
-                <span>{t('students.bulk_archive')}</span>
+                <span>{t('students.bulk_archive', 'Archive')}</span>
               </button>
 
               <button
                 onClick={() => setSelectedIds([])}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-                title={t('common.deselect_all')}
+                title={t('common.deselect_all', 'Deselect All')}
               >
                 <X size={15} />
               </button>
@@ -849,19 +979,20 @@ export const StudentsView = () => {
         )}
       </AnimatePresence>
 
-      {/* Main Student Table Container */}
+      {/* 4. Modern Student Table (10 Columns) */}
       <div className="bg-white dark:bg-[#111C32] rounded-2xl border border-slate-200/80 dark:border-[#29364D] shadow-xs overflow-hidden" ref={printRef}>
         {/* Desktop & Tablet Table (Hidden on mobile phones) */}
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-[11px]">
+            <thead className="bg-slate-50/90 dark:bg-[#1E293B]/80 border-b border-slate-200 dark:border-[#29364D] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-[11px]">
               <tr>
-                {/* Select All Checkbox */}
+                {/* 1. Checkbox */}
                 <th className="py-3.5 px-4 w-10 text-center print:hidden">
                   <button
                     type="button"
                     onClick={handleToggleSelectAllOnPage}
-                    className="text-slate-400 hover:text-indigo-600 transition-colors p-0.5"
+                    className="text-slate-400 hover:text-indigo-600 transition-colors p-0.5 cursor-pointer"
+                    aria-label="Select all rows on page"
                   >
                     {isAllOnPageSelected ? (
                       <CheckSquare size={17} className="text-indigo-600" />
@@ -873,78 +1004,90 @@ export const StudentsView = () => {
                   </button>
                 </th>
 
-                {/* Student Info */}
+                {/* 2. Student Info */}
                 <th className="py-3.5 px-4 cursor-pointer select-none hover:text-slate-900 dark:hover:text-white" onClick={() => handleSort('name')}>
                   <div className="flex items-center gap-1.5">
-                    <span>{t('students.col_student_info')}</span>
+                    <span>{t('students.col_student_info', 'Student Info')}</span>
                     <ArrowUpDown size={12} className="opacity-60" />
                   </div>
                 </th>
 
-                {/* Grade & Class */}
+                {/* 3. Grade & Class */}
                 <th className="py-3.5 px-4 cursor-pointer select-none hover:text-slate-900 dark:hover:text-white" onClick={() => handleSort('grade')}>
                   <div className="flex items-center gap-1.5">
-                    <span>{t('students.col_grade_class')}</span>
+                    <span>{t('students.col_grade_class', 'Grade & Class')}</span>
                     <ArrowUpDown size={12} className="opacity-60" />
                   </div>
                 </th>
 
-                {/* Teacher */}
+                {/* 4. Teacher */}
                 <th className="py-3.5 px-4">
-                  {t('students.col_teacher')}
+                  {t('students.col_teacher', 'Lead Teacher')}
                 </th>
 
-                {/* Parent / Guardian */}
+                {/* 5. Parent / Guardian */}
                 <th className="py-3.5 px-4">
-                  {t('students.col_parent_guardian')}
+                  {t('students.col_parent_guardian', 'Parent / Guardian')}
                 </th>
 
-                {/* Attendance */}
+                {/* 6. Attendance */}
                 <th className="py-3.5 px-4 cursor-pointer select-none hover:text-slate-900 dark:hover:text-white" onClick={() => handleSort('attendanceRate')}>
                   <div className="flex items-center gap-1.5">
-                    <span>{t('students.col_attendance')}</span>
+                    <span>{t('students.col_attendance', 'Attendance')}</span>
                     <ArrowUpDown size={12} className="opacity-60" />
                   </div>
                 </th>
 
-                {/* Payment Status */}
+                {/* 7. Payment Status */}
                 <th className="py-3.5 px-4">
                   {t('students.payment_status', 'Payment Status')}
                 </th>
 
-                {/* Evaluation */}
+                {/* 8. Score / Grade */}
                 <th className="py-3.5 px-4">
-                  {t('students.col_evaluation')}
+                  Score / Grade
                 </th>
 
-                {/* Actions */}
+                {/* 9. Student Status */}
+                <th className="py-3.5 px-4">
+                  {t('students.filter_status', 'Status')}
+                </th>
+
+                {/* 10. Actions */}
                 <th className="py-3.5 px-4 text-right print:hidden">
-                  {t('students.col_action')}
+                  {t('students.col_action', 'Actions')}
                 </th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {paginatedStudents.length === 0 ? (
+            <tbody className="divide-y divide-slate-100 dark:divide-[#29364D]">
+              {studentsLoading && students.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-14 text-center">
+                  <td colSpan={10} className="py-14 text-center">
+                    <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-2.5" />
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Loading student roster from database...</p>
+                  </td>
+                </tr>
+              ) : paginatedStudents.length === 0 ? (
+                <tr>
+                  <td colSpan={10} className="py-14 text-center">
                     <div className="max-w-sm mx-auto space-y-2">
-                      <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 mx-auto flex items-center justify-center">
-                        <Users size={20} />
+                      <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 mx-auto flex items-center justify-center">
+                        <Users size={22} />
                       </div>
-                      <p className="font-semibold text-slate-800 dark:text-slate-200 text-sm">
-                        {t('students.no_students_found')}
+                      <p className="font-bold text-slate-800 dark:text-slate-200 text-sm">
+                        {t('students.no_students_found', 'No Students Found')}
                       </p>
                       <p className="text-xs text-slate-400">
-                        {t('students.adjust_search_hint')}
+                        {t('students.adjust_search_hint', 'No student records match the active search query and filter criteria.')}
                       </p>
                       {isFiltered && (
                         <button
                           onClick={handleResetFilters}
-                          className="mt-3 px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-semibold text-xs hover:bg-indigo-100 transition-colors inline-flex items-center gap-1"
+                          className="mt-3 px-3.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-semibold text-xs hover:bg-indigo-100 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                         >
-                          <RotateCcw size={12} />
-                          {t('students.reset_filters_btn')}
+                          <RotateCcw size={13} />
+                          <span>{t('students.reset_filters_btn', 'Reset Filters')}</span>
                         </button>
                       )}
                     </div>
@@ -955,21 +1098,29 @@ export const StudentsView = () => {
                   const isSelected = selectedIds.includes(student.id);
                   const displayName = formatStudentName(student, lang);
                   const displayGrade = formatGrade(student.grade, lang);
+                  const officialId = getOfficialStudentId(student);
+                  const isMenuOpen = openDropdownId === student.id;
+
+                  // Resolve real score summary
+                  const isScoreComplete = Boolean(student.scoreSummary?.isComplete || (student.scoreSummary?.hasScore && student.scoreSummary?.grade));
+                  const isScoreIncomplete = student.scoreSummary?.status === 'Incomplete' || student.scoreSummary?.scoreText === 'Incomplete';
+                  const scoreText = student.scoreSummary?.scoreText || (student.recentScore ? `${student.recentScore}/100` : '');
+                  const letterGrade = isScoreComplete ? (student.scoreSummary?.grade || 'B') : '';
 
                   return (
                     <tr
                       key={student.id}
                       onClick={() => handleSelectRow(student.id)}
-                      className={`transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40 cursor-pointer ${
+                      className={`transition-colors hover:bg-slate-50/80 dark:hover:bg-[#1E293B]/40 cursor-pointer ${
                         isSelected ? 'bg-indigo-50/40 dark:bg-indigo-950/30' : ''
                       }`}
                     >
-                      {/* Checkbox */}
+                      {/* 1. Checkbox */}
                       <td 
                         className="py-3 px-4 text-center print:hidden"
                         onClick={(e) => { e.stopPropagation(); handleSelectRow(student.id); }}
                       >
-                        <button type="button" className="text-slate-400 hover:text-indigo-600 p-0.5">
+                        <button type="button" className="text-slate-400 hover:text-indigo-600 p-0.5 cursor-pointer">
                           {isSelected ? (
                             <CheckSquare size={16} className="text-indigo-600" />
                           ) : (
@@ -978,134 +1129,285 @@ export const StudentsView = () => {
                         </button>
                       </td>
 
-                      {/* Student Info */}
+                      {/* 2. Student Info */}
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
                           <img
-                            src={getStudentAvatarUrl(student.avatar)}
+                            src={getStudentThumbnailUrl(student.avatar, 100, 100)}
                             alt={student.name}
-                            className="w-9 h-9 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0 bg-slate-100 dark:bg-slate-800"
+                            className="w-10 h-10 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0 bg-slate-100 dark:bg-slate-800"
                             onError={(e) => {
                               e.currentTarget.src = DEFAULT_STUDENT_AVATAR;
                             }}
                           />
-                          <div>
+                          <div className="min-w-0">
                             <p className="font-bold text-slate-900 dark:text-white leading-tight">
                               {displayName}
                             </p>
+                            {student.khmerName && lang !== 'km' && (
+                              <p className="text-[11px] text-slate-400 font-khmer mt-0.5 truncate">
+                                {student.khmerName}
+                              </p>
+                            )}
                             <p className="text-[11px] text-slate-400 font-mono mt-0.5">
-                              ID: {getOfficialStudentId(student)} • {student.gender === 'Male' ? t('common.male') : t('common.female')}
+                              ID: {officialId} • {student.gender === 'Male' ? t('common.male', 'Male') : t('common.female', 'Female')}
                             </p>
                           </div>
                         </div>
                       </td>
 
-                      {/* Grade & Class */}
+                      {/* 3. Grade & Class */}
                       <td className="py-3 px-4">
                         <span className="font-semibold text-slate-900 dark:text-white">
                           {displayGrade}
                         </span>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                          {student.className}
+                        <p className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium mt-0.5">
+                          {student.className || 'Unassigned'}
                         </p>
                       </td>
 
-                      {/* Teacher */}
+                      {/* 4. Teacher */}
                       <td className="py-3 px-4 font-medium text-slate-700 dark:text-slate-300">
-                        {student.teacher}
+                        {student.teacher || 'Unassigned'}
                       </td>
 
-                      {/* Parent / Guardian */}
+                      {/* 5. Parent / Guardian */}
                       <td className="py-3 px-4">
-                        <p className="font-medium text-slate-800 dark:text-slate-200">{student.guardianName}</p>
-                        <p className="text-[11px] text-slate-400 font-mono mt-0.5">{student.guardianPhone}</p>
+                        <p className="font-semibold text-slate-800 dark:text-slate-200">{student.guardianName || '—'}</p>
+                        {student.guardianPhone ? (
+                          <a
+                            href={`tel:${student.guardianPhone}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="text-[11px] text-indigo-600 dark:text-indigo-400 font-mono hover:underline inline-flex items-center gap-1 mt-0.5"
+                          >
+                            <Phone size={10} />
+                            <span>{student.guardianPhone}</span>
+                          </a>
+                        ) : (
+                          <span className="text-[11px] text-slate-400 font-mono">—</span>
+                        )}
                       </td>
 
-                      {/* Attendance */}
+                      {/* 6. Attendance */}
                       <td className="py-3 px-4">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
+                        <div className="space-y-1 w-28">
+                          <div className="flex items-center justify-between">
                             <span className="font-bold text-slate-800 dark:text-slate-200">
                               {formatAttendanceRate(student.attendanceRate, lang)}
                             </span>
-                            <div className="w-12 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                              <div
-                                className={`h-full rounded-full ${
-                                  student.attendanceRate >= 90
-                                    ? 'bg-emerald-500'
-                                    : student.attendanceRate >= 80
-                                    ? 'bg-amber-500'
-                                    : 'bg-rose-500'
-                                }`}
-                                style={{ width: `${student.attendanceRate || 0}%` }}
-                              />
-                            </div>
+                            <span className={`text-[10px] font-semibold px-1 rounded ${
+                              student.attendanceRate >= 90 ? 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300' :
+                              student.attendanceRate >= 80 ? 'text-amber-700 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-300' :
+                              'text-rose-700 bg-rose-50 dark:bg-rose-950/60 dark:text-rose-300'
+                            }`}>
+                              {student.attendanceRate >= 90 ? t('common.present', 'Present') : student.attendanceRate >= 80 ? t('common.late', 'Late') : t('common.absent', 'Absent')}
+                            </span>
                           </div>
-                          <span className="text-[10px] text-slate-400 font-medium block">
-                            {student.attendanceRate >= 90 
-                              ? t('common.present') 
-                              : student.attendanceRate >= 80 
-                              ? t('common.late') 
-                              : t('common.absent')}
-                          </span>
+                          <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${
+                                student.attendanceRate >= 90
+                                  ? 'bg-emerald-500'
+                                  : student.attendanceRate >= 80
+                                  ? 'bg-amber-500'
+                                  : 'bg-rose-500'
+                              }`}
+                              style={{ width: `${student.attendanceRate || 0}%` }}
+                            />
+                          </div>
                         </div>
                       </td>
 
-                      {/* Payment Status */}
+                      {/* 7. Payment Status */}
                       <td className="py-3 px-4">
                         <StatusBadge status={student.paymentStatus || student.tuitionStatus || 'Unpaid'} size="sm" />
                       </td>
 
-                      {/* Evaluation */}
+                      {/* 8. Score / Grade */}
                       <td className="py-3 px-4">
-                        <StatusBadge status={student.evaluationStatus} size="sm" />
+                        {isScoreComplete ? (
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono font-bold text-xs text-indigo-600 dark:text-indigo-400">
+                              {scoreText}
+                            </span>
+                            {letterGrade && (
+                              <span
+                                className={`inline-flex items-center justify-center w-5 h-5 rounded text-[10px] font-extrabold text-white shadow-2xs ${
+                                  letterGrade === 'A'
+                                    ? 'bg-emerald-500'
+                                    : letterGrade === 'B'
+                                    ? 'bg-blue-500'
+                                    : letterGrade === 'C'
+                                    ? 'bg-amber-500'
+                                    : letterGrade === 'D'
+                                    ? 'bg-orange-500'
+                                    : 'bg-rose-500'
+                                }`}
+                              >
+                                {letterGrade}
+                              </span>
+                            )}
+                          </div>
+                        ) : isScoreIncomplete ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
+                            Incomplete
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-400 border border-slate-200/60 dark:border-slate-700">
+                            Not Recorded
+                          </span>
+                        )}
                       </td>
 
-                      {/* Actions */}
+                      {/* 9. Student Status */}
+                      <td className="py-3 px-4">
+                        <StatusBadge status={student.status} size="sm" />
+                      </td>
+
+                      {/* 10. Actions (Quick Actions + Dropdown Menu) */}
                       <td 
-                        className="py-3 px-4 text-right print:hidden" 
+                        className="py-3 px-4 text-right print:hidden relative" 
                         onClick={(e) => e.stopPropagation()}
                       >
                         <div className="flex items-center justify-end gap-1">
+                          {/* Quick View Profile */}
                           <button
                             onClick={() => setSelectedStudent(student)}
                             className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                            title={t('students.action_view_profile')}
+                            title={t('students.action_view_profile', 'View Profile')}
                           >
                             <Eye size={15} />
                           </button>
 
+                          {/* Quick Edit */}
                           <button
-                            onClick={() => setStudentToEdit(student)}
+                            onClick={() => setStudentToEdit({ ...student, _previousClassId: student.classId || '' })}
                             className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                            title={t('students.action_edit')}
+                            title={t('students.action_edit', 'Edit Student')}
                           >
                             <Edit2 size={15} />
                           </button>
 
-                          <button
-                            onClick={() => navigate(`/admin/students/${student.id}/scores`)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
-                            title="Record Scores"
-                          >
-                            <Award size={15} />
-                          </button>
+                          {/* Three-Dot Dropdown Toggle */}
+                          <div className="relative">
+                            <button
+                              onClick={() => setOpenDropdownId(isMenuOpen ? null : student.id)}
+                              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                                isMenuOpen
+                                  ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400'
+                                  : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              }`}
+                              title="More Actions"
+                            >
+                              <MoreHorizontal size={15} />
+                            </button>
 
-                          <button
-                            onClick={() => setStudentToArchive(student)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors cursor-pointer"
-                            title={t('students.action_archive')}
-                          >
-                            <Archive size={15} />
-                          </button>
+                            {/* Dropdown Menu */}
+                            {isMenuOpen && (
+                              <div
+                                ref={dropdownRef}
+                                className="absolute right-0 top-full mt-1.5 z-40 w-52 bg-white dark:bg-[#1E293B] rounded-xl shadow-xl border border-slate-200 dark:border-[#29364D] p-1.5 space-y-0.5 text-left text-xs"
+                              >
+                                <button
+                                  onClick={() => {
+                                    setSelectedStudent(student);
+                                    setOpenDropdownId(null);
+                                  }}
+                                  className="w-full px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2 text-slate-700 dark:text-slate-200 font-medium cursor-pointer"
+                                >
+                                  <Eye size={14} className="text-indigo-600 dark:text-indigo-400" />
+                                  <span>View Profile Drawer</span>
+                                </button>
 
-                          <button
-                            onClick={() => setStudentToDelete(student)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                            title={t('students.action_delete')}
-                          >
-                            <Trash2 size={15} />
-                          </button>
+                                <button
+                                  onClick={() => {
+                                    setStudentToEdit({ ...student, _previousClassId: student.classId || '' });
+                                    setOpenDropdownId(null);
+                                  }}
+                                  className="w-full px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2 text-slate-700 dark:text-slate-200 font-medium cursor-pointer"
+                                >
+                                  <Edit2 size={14} className="text-indigo-600 dark:text-indigo-400" />
+                                  <span>Edit Student Details</span>
+                                </button>
+
+                                <button
+                                  onClick={() => {
+                                    setOpenDropdownId(null);
+                                    navigate(`/admin/students/${student.id}/scores`);
+                                  }}
+                                  className="w-full px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2 text-slate-700 dark:text-slate-200 font-medium cursor-pointer"
+                                >
+                                  <Award size={14} className="text-emerald-600 dark:text-emerald-400" />
+                                  <span>Record / View Scores</span>
+                                </button>
+
+                                <button
+                                  onClick={() => {
+                                    setSelectedStudent({ ...student, _initialTab: 'attendance' });
+                                    setOpenDropdownId(null);
+                                  }}
+                                  className="w-full px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2 text-slate-700 dark:text-slate-200 font-medium cursor-pointer"
+                                >
+                                  <Activity size={14} className="text-blue-600 dark:text-blue-400" />
+                                  <span>View Attendance</span>
+                                </button>
+
+                                <button
+                                  onClick={() => {
+                                    setOpenDropdownId(null);
+                                    navigate(`/admin/students/${student.id}/payments`);
+                                  }}
+                                  className="w-full px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2 text-slate-700 dark:text-slate-200 font-medium cursor-pointer"
+                                >
+                                  <CreditCard size={14} className="text-emerald-600 dark:text-emerald-400" />
+                                  <span>Record Payment</span>
+                                </button>
+
+                                <button
+                                  onClick={() => {
+                                    setOpenDropdownId(null);
+                                    navigate(`/admin/students/${student.id}/payments?section=history`);
+                                  }}
+                                  className="w-full px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2 text-slate-700 dark:text-slate-200 font-medium cursor-pointer"
+                                >
+                                  <Receipt size={14} className="text-amber-600 dark:text-amber-400" />
+                                  <span>View Receipts</span>
+                                </button>
+
+                                <button
+                                  onClick={() => handleOpenEvaluationReport(student)}
+                                  className="w-full px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-2 text-slate-700 dark:text-slate-200 font-medium cursor-pointer"
+                                >
+                                  <FileText size={14} className="text-indigo-600 dark:text-indigo-400" />
+                                  <span>Generate Evaluation PDF</span>
+                                </button>
+
+                                <div className="my-1 border-t border-slate-100 dark:border-slate-700" />
+
+                                <button
+                                  onClick={() => {
+                                    setStudentToArchive(student);
+                                    setOpenDropdownId(null);
+                                  }}
+                                  className="w-full px-2.5 py-1.5 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-950/40 flex items-center gap-2 text-amber-700 dark:text-amber-400 font-medium cursor-pointer"
+                                >
+                                  <Archive size={14} />
+                                  <span>Archive Student</span>
+                                </button>
+
+                                <button
+                                  onClick={() => {
+                                    setStudentToDelete(student);
+                                    setOpenDropdownId(null);
+                                  }}
+                                  className="w-full px-2.5 py-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2 text-rose-600 dark:text-rose-400 font-medium cursor-pointer"
+                                >
+                                  <Trash2 size={14} />
+                                  <span>Delete Student</span>
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </td>
                     </tr>
@@ -1116,29 +1418,34 @@ export const StudentsView = () => {
           </table>
         </div>
 
-        {/* Mobile Dedicated Responsive Cards (<md) */}
+        {/* Dedicated Mobile Responsive Cards (< md) */}
         <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800 p-2 sm:p-3 space-y-3">
           {paginatedStudents.length === 0 ? (
             <div className="py-12 text-center text-xs text-slate-400">
-              {t('students.no_students_found')}
+              {t('students.no_students_found', 'No Students Found')}
             </div>
           ) : (
             paginatedStudents.map((student) => {
               const isSelected = selectedIds.includes(student.id);
               const displayName = formatStudentName(student, lang);
               const displayGrade = formatGrade(student.grade, lang);
+              const officialId = getOfficialStudentId(student);
+              const isScoreComplete = Boolean(student.scoreSummary?.isComplete || (student.scoreSummary?.hasScore && student.scoreSummary?.grade));
+              const isScoreIncomplete = student.scoreSummary?.status === 'Incomplete' || student.scoreSummary?.scoreText === 'Incomplete';
+              const scoreText = student.scoreSummary?.scoreText || (student.recentScore ? `${student.recentScore}/100` : '');
+              const letterGrade = isScoreComplete ? (student.scoreSummary?.grade || 'B') : '';
 
               return (
                 <div
                   key={`mobile-${student.id}`}
                   onClick={() => handleSelectRow(student.id)}
-                  className={`p-3.5 sm:p-4 rounded-xl border transition-all ${
+                  className={`p-4 rounded-2xl border transition-all ${
                     isSelected
                       ? 'bg-indigo-50/60 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-700'
-                      : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/80 shadow-2xs'
+                      : 'bg-white dark:bg-[#1E293B]/60 border-slate-200 dark:border-slate-700/80 shadow-2xs'
                   }`}
                 >
-                  {/* Card Top: Checkbox, Avatar, Name & ID, Status */}
+                  {/* Card Top: Avatar, Name & ID, Status */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <button
@@ -1147,8 +1454,7 @@ export const StudentsView = () => {
                           e.stopPropagation();
                           handleSelectRow(student.id);
                         }}
-                        className="w-10 h-10 flex items-center justify-center -ml-2 text-slate-400 hover:text-indigo-600 shrink-0"
-                        aria-label={`Select ${displayName}`}
+                        className="w-9 h-9 flex items-center justify-center -ml-1 text-slate-400 hover:text-indigo-600 shrink-0"
                       >
                         {isSelected ? (
                           <CheckSquare size={18} className="text-indigo-600" />
@@ -1157,9 +1463,9 @@ export const StudentsView = () => {
                         )}
                       </button>
                       <img
-                        src={getStudentAvatarUrl(student.avatar)}
+                        src={getStudentThumbnailUrl(student.avatar, 100, 100)}
                         alt={student.name}
-                        className="w-10 h-10 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0 bg-slate-100 dark:bg-slate-800"
+                        className="w-10 h-10 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0 bg-slate-100 dark:bg-slate-800"
                         onError={(e) => {
                           e.currentTarget.src = DEFAULT_STUDENT_AVATAR;
                         }}
@@ -1169,13 +1475,13 @@ export const StudentsView = () => {
                           {displayName}
                         </h4>
                         <p className="text-[11px] text-slate-400 font-mono mt-0.5">
-                          ID: {getOfficialStudentId(student)} • {student.gender === 'Male' ? t('common.male') : t('common.female')}
+                          ID: {officialId} • {student.gender === 'Male' ? t('common.male', 'Male') : t('common.female', 'Female')}
                         </p>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <StatusBadge status={student.tuitionStatus || student.paymentStatus || 'Unpaid'} size="sm" />
+                      <StatusBadge status={student.paymentStatus || student.tuitionStatus || 'Unpaid'} size="sm" />
                       <StatusBadge status={student.status} size="sm" />
                     </div>
                   </div>
@@ -1185,81 +1491,89 @@ export const StudentsView = () => {
                     <div>
                       <span className="text-[10px] text-slate-400 uppercase font-semibold">Grade & Class</span>
                       <p className="font-semibold text-slate-800 dark:text-slate-200 truncate mt-0.5">
-                        {displayGrade} — {student.className}
+                        {displayGrade} — {student.className || 'Unassigned'}
                       </p>
                     </div>
                     <div>
-                      <span className="text-[10px] text-slate-400 uppercase font-semibold">Teacher</span>
+                      <span className="text-[10px] text-slate-400 uppercase font-semibold">Lead Teacher</span>
                       <p className="font-semibold text-slate-800 dark:text-slate-200 truncate mt-0.5">
-                        {student.teacher}
+                        {student.teacher || 'Unassigned'}
                       </p>
                     </div>
                   </div>
 
-                  {/* Card Bottom: Parent Phone & Attendance Rate */}
+                  {/* Card Bottom: Parent Phone, Attendance & Score */}
                   <div className="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between text-xs gap-2 flex-wrap">
                     <div>
                       <span className="text-[10px] text-slate-400 uppercase font-semibold">Parent / Phone</span>
                       <p className="font-medium text-slate-700 dark:text-slate-300 mt-0.5">
-                        {student.guardianName} •{' '}
-                        <a
-                          href={`tel:${student.guardianPhone}`}
-                          onClick={(e) => e.stopPropagation()}
-                          className="text-indigo-600 dark:text-indigo-400 font-mono underline"
-                        >
-                          {student.guardianPhone}
-                        </a>
+                        {student.guardianName || '—'}
+                        {student.guardianPhone ? (
+                          <>
+                            {' '}•{' '}
+                            <a
+                              href={`tel:${student.guardianPhone}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="text-indigo-600 dark:text-indigo-400 font-mono underline"
+                            >
+                              {student.guardianPhone}
+                            </a>
+                          </>
+                        ) : null}
                       </p>
                     </div>
                     <div className="text-right">
-                      <span className="text-[10px] text-slate-400 uppercase font-semibold">Attendance</span>
+                      <span className="text-[10px] text-slate-400 uppercase font-semibold">Attendance & Score</span>
                       <div className="flex items-center gap-1.5 justify-end mt-0.5">
                         <span className="font-bold text-slate-800 dark:text-slate-200">
                           {formatAttendanceRate(student.attendanceRate, lang)}
                         </span>
-                        <span className="text-[10px] px-1.5 py-0.2 rounded font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600">
-                          {student.attendanceRate >= 90 ? 'Present' : 'Late'}
-                        </span>
+                        {isScoreComplete ? (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
+                            {scoreText} {letterGrade && `(${letterGrade})`}
+                          </span>
+                        ) : isScoreIncomplete ? (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
+                            Incomplete
+                          </span>
+                        ) : (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-slate-100 dark:bg-slate-800 text-slate-400">
+                            Not Recorded
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
 
                   {/* Action Buttons Toolbar with min 44px tap targets */}
                   <div
-                    className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-700/60 grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-5 gap-1.5"
+                    className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-700/60 grid grid-cols-2 xs:grid-cols-4 gap-1.5"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
                       onClick={() => setSelectedStudent(student)}
-                      className="min-h-[44px] py-2 px-1 rounded-xl text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center gap-1 transition-colors"
+                      className="min-h-[44px] py-2 px-2 rounded-xl text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Eye size={15} />
-                      <span>View</span>
+                      <span>Profile</span>
                     </button>
                     <button
-                      onClick={() => setStudentToEdit(student)}
-                      className="min-h-[44px] py-2 px-1 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1 transition-colors"
+                      onClick={() => setStudentToEdit({ ...student, _previousClassId: student.classId || '' })}
+                      className="min-h-[44px] py-2 px-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Edit2 size={15} />
                       <span>Edit</span>
                     </button>
                     <button
-                      onClick={() => navigate(`/admin/students/${student.id}/scores`)}
-                      className="min-h-[44px] py-2 px-1 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 flex items-center justify-center gap-1 transition-colors"
+                      onClick={() => handleOpenEvaluationReport(student)}
+                      className="min-h-[44px] py-2 px-2 rounded-xl text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
-                      <Award size={15} />
-                      <span>Scores</span>
-                    </button>
-                    <button
-                      onClick={() => setStudentToArchive(student)}
-                      className="min-h-[44px] py-2 px-1 rounded-xl text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-700 dark:text-amber-300 flex items-center justify-center gap-1 transition-colors"
-                    >
-                      <Archive size={15} />
-                      <span>Archive</span>
+                      <FileText size={15} />
+                      <span>Report</span>
                     </button>
                     <button
                       onClick={() => setStudentToDelete(student)}
-                      className="min-h-[44px] py-2 px-1 rounded-xl text-xs font-semibold bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-700 dark:text-rose-300 flex items-center justify-center gap-1 transition-colors col-span-2 xs:col-span-1"
+                      className="min-h-[44px] py-2 px-2 rounded-xl text-xs font-semibold bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-700 dark:text-rose-300 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Trash2 size={15} />
                       <span>Delete</span>
@@ -1271,25 +1585,24 @@ export const StudentsView = () => {
           )}
         </div>
 
-
-        {/* Pagination & Rows-Per-Page Footer */}
-        <div className="print:hidden p-4 bg-slate-50/70 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+        {/* 5. Pagination & Rows-Per-Page Footer */}
+        <div className="print:hidden p-4 bg-slate-50/80 dark:bg-[#0E1729] border-t border-slate-200 dark:border-[#29364D] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
           {/* Rows Per Page & Showing count */}
           <div className="flex items-center gap-4 flex-wrap">
             <div className="flex items-center gap-2">
-              <span className="text-slate-600 font-medium">{t('students.rows_per_page')}</span>
+              <span className="text-slate-600 dark:text-slate-300 font-medium">{t('students.rows_per_page', 'Rows per page:')}</span>
               <select
                 value={pageSize}
                 onChange={(e) => {
                   setPageSize(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="px-2 py-1 rounded-md border border-slate-300 bg-white text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#1E293B] text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
               >
-                <option value={5}>5</option>
                 <option value={10}>10</option>
                 <option value={25}>25</option>
                 <option value={50}>50</option>
+                <option value={100}>100</option>
               </select>
             </div>
 
@@ -1308,16 +1621,15 @@ export const StudentsView = () => {
               <button
                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="p-1.5 rounded-lg border border-slate-300 bg-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 text-slate-700 transition-colors"
-                aria-label={t('common.previous')}
-                title={t('common.previous')}
+                className="p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#1E293B] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                aria-label={t('common.previous', 'Previous')}
+                title={t('common.previous', 'Previous')}
               >
                 <ChevronLeft size={15} />
               </button>
 
               {Array.from({ length: totalPages }).map((_, i) => {
                 const pageNum = i + 1;
-                // Render condensed pagination if many pages
                 if (
                   totalPages > 7 &&
                   pageNum !== 1 &&
@@ -1334,10 +1646,10 @@ export const StudentsView = () => {
                   <button
                     key={pageNum}
                     onClick={() => setCurrentPage(pageNum)}
-                    className={`w-7 h-7 rounded-lg font-semibold text-xs transition-colors ${
+                    className={`w-8 h-8 rounded-lg font-semibold text-xs transition-colors cursor-pointer ${
                       currentPage === pageNum
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50'
+                        ? 'bg-indigo-600 text-white shadow-xs'
+                        : 'bg-white dark:bg-[#1E293B] border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'
                     }`}
                   >
                     {numDisplay(pageNum)}
@@ -1348,9 +1660,9 @@ export const StudentsView = () => {
               <button
                 onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                 disabled={currentPage === totalPages}
-                className="p-1.5 rounded-lg border border-slate-300 bg-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 text-slate-700 transition-colors"
-                aria-label={t('common.next')}
-                title={t('common.next')}
+                className="p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#1E293B] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                aria-label={t('common.next', 'Next')}
+                title={t('common.next', 'Next')}
               >
                 <ChevronRight size={15} />
               </button>
@@ -1358,6 +1670,17 @@ export const StudentsView = () => {
           )}
         </div>
       </div>
+
+      {/* Evaluation Preview Modal */}
+      <EvaluationPreviewModal
+        isOpen={isReportOpen}
+        onClose={() => {
+          setIsReportOpen(false);
+          setStudentForReport(null);
+        }}
+        student={studentForReport}
+        leadTeacher={studentForReport?.teacher || 'Teacher Sophea Heng'}
+      />
 
       {/* Edit Student Modal */}
       <AnimatePresence>
@@ -1368,93 +1691,100 @@ export const StudentsView = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setStudentToEdit(null)}
-              className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
+              className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
-              className="relative w-full max-w-lg bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-10 my-8"
+              className="relative w-full max-w-lg bg-white dark:bg-[#111C32] rounded-2xl shadow-xl border border-slate-200 dark:border-[#29364D] overflow-hidden z-10 my-8"
             >
-              <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+              <div className="p-5 border-b border-slate-100 dark:border-[#29364D] flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-lg bg-indigo-50 text-indigo-600">
+                  <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
                     <Edit2 size={18} />
                   </div>
                   <div>
-                    <h3 className="font-bold text-base text-slate-900">
-                      {t('students.modal_edit_title')}
+                    <h3 className="font-bold text-base text-slate-900 dark:text-white">
+                      {t('students.modal_edit_title', 'Edit Student Profile')}
                     </h3>
-                    <p className="text-xs text-slate-500">
-                      {t('students.modal_edit_sub')}
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {t('students.modal_edit_sub', 'Update personal, guardian, and roster details in database.')}
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={() => setStudentToEdit(null)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <X size={18} />
                 </button>
               </div>
 
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
-                  updateStudent(studentToEdit.id, studentToEdit);
-                  setStudentToEdit(null);
+                  try {
+                    await updateStudent(studentToEdit.id, {
+                      ...studentToEdit,
+                      previousClassId: studentToEdit._previousClassId || null
+                    });
+                    setStudentToEdit(null);
+                  } catch {
+                    // Keep modal open if save failed
+                  }
                 }}
                 className="p-5 space-y-4 max-h-[70vh] overflow-y-auto text-xs"
               >
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      {t('students.form_english_name')}
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      {t('students.form_english_name', 'Full English Name')} *
                     </label>
                     <input
                       type="text"
-                      value={studentToEdit.name}
+                      value={studentToEdit.name || ''}
                       onChange={(e) => setStudentToEdit({ ...studentToEdit, name: e.target.value })}
                       required
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#1E293B] text-slate-900 dark:text-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      {t('students.form_khmer_name')}
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      {t('students.form_khmer_name', 'Khmer Name (Optional)')}
                     </label>
                     <input
                       type="text"
                       value={studentToEdit.khmerName || ''}
                       onChange={(e) => setStudentToEdit({ ...studentToEdit, khmerName: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#1E293B] text-slate-900 dark:text-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      {t('students.form_gender')}
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      {t('students.form_gender', 'Gender')}
                     </label>
                     <select
-                      value={studentToEdit.gender}
+                      value={studentToEdit.gender || 'Male'}
                       onChange={(e) => setStudentToEdit({ ...studentToEdit, gender: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#1E293B] text-slate-900 dark:text-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
                     >
-                      <option value="Male">{t('common.male')}</option>
-                      <option value="Female">{t('common.female')}</option>
+                      <option value="Male">{t('common.male', 'Male')}</option>
+                      <option value="Female">{t('common.female', 'Female')}</option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      {t('students.form_grade_level')}
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      {t('students.form_grade_level', 'Grade Level')}
                     </label>
                     <select
-                      value={studentToEdit.grade}
+                      value={studentToEdit.grade || 'Grade 1'}
                       onChange={(e) => setStudentToEdit({ ...studentToEdit, grade: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#1E293B] text-slate-900 dark:text-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
                     >
                       {ALL_GRADES.map(g => (
                         <option key={g} value={g}>{formatGrade(g, lang)}</option>
@@ -1463,121 +1793,97 @@ export const StudentsView = () => {
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      {t('students.enrollment_status', 'Enrollment Status')}
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      {t('students.enrollment_status', 'Status')}
                     </label>
                     <select
-                      value={studentToEdit.status}
+                      value={studentToEdit.status || 'Active'}
                       onChange={(e) => setStudentToEdit({ ...studentToEdit, status: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#1E293B] text-slate-900 dark:text-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
                     >
-                      <option value="Active">{t('common.active')}</option>
-                      <option value="Inactive">{t('common.inactive')}</option>
-                      <option value="Archived">{t('common.archived')}</option>
-                      <option value="Probation">{t('common.probation')}</option>
-                      <option value="Graduated">{t('common.graduated')}</option>
-                      <option value="Withdrawn">{t('common.withdrawn')}</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="block font-semibold text-slate-700">
-                        {t('students.payment_status', 'Payment Status')}
-                      </label>
-                      <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border inline-flex items-center gap-1 ${
-                        (studentToEdit.tuitionStatus || studentToEdit.paymentStatus) === 'Paid'
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : (studentToEdit.tuitionStatus || studentToEdit.paymentStatus) === 'Partial'
-                          ? 'bg-amber-50 text-amber-700 border-amber-200'
-                          : 'bg-rose-50 text-rose-700 border-rose-200'
-                      }`}>
-                        {(studentToEdit.tuitionStatus || studentToEdit.paymentStatus) || 'Unpaid'}
-                      </span>
-                    </div>
-                    <select
-                      value={studentToEdit.tuitionStatus || studentToEdit.paymentStatus || 'Unpaid'}
-                      onChange={(e) => setStudentToEdit({ 
-                        ...studentToEdit, 
-                        tuitionStatus: e.target.value,
-                        paymentStatus: e.target.value 
-                      })}
-                      className={`w-full px-3 py-2 rounded-lg border text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer ${
-                        (studentToEdit.tuitionStatus || studentToEdit.paymentStatus) === 'Paid'
-                          ? 'border-emerald-300 bg-emerald-50/50 text-emerald-800'
-                          : (studentToEdit.tuitionStatus || studentToEdit.paymentStatus) === 'Partial'
-                          ? 'border-amber-300 bg-amber-50/50 text-amber-800'
-                          : 'border-rose-300 bg-rose-50/50 text-rose-800'
-                      }`}
-                    >
-                      <option value="Paid">Paid</option>
-                      <option value="Partial">Partial</option>
-                      <option value="Unpaid">Unpaid</option>
+                      <option value="Active">{t('common.active', 'Active')}</option>
+                      <option value="Probation">{t('common.probation', 'Probation')}</option>
+                      <option value="Graduated">{t('common.graduated', 'Graduated')}</option>
+                      <option value="Withdrawn">{t('common.withdrawn', 'Withdrawn')}</option>
+                      <option value="Archived">{t('common.archived', 'Archived')}</option>
                     </select>
                   </div>
                 </div>
 
-                {/* Student Avatar Gallery in Edit Student Modal */}
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700">
-                  <StudentAvatarPicker
-                    value={studentToEdit.avatar || ''}
+                {/* Profile Photo Upload */}
+                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#1E293B]/70 border border-slate-200 dark:border-[#29364D]">
+                  <StudentProfilePhotoUpload
+                    value={studentToEdit.avatar || null}
                     onChange={(newAvatar) => setStudentToEdit({ ...studentToEdit, avatar: newAvatar })}
-                    customAvatar={studentToEdit.avatar || ''}
-                    onCustomAvatarChange={(newCustom) => setStudentToEdit({ ...studentToEdit, avatar: newCustom })}
-                    showCustomInput={showCustomEditAvatar}
-                    onToggleCustomInput={setShowCustomEditAvatar}
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      {t('students.col_grade_class')}
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      {t('students.col_grade_class', 'Assigned Class')}
                     </label>
-                    <input
-                      type="text"
-                      value={studentToEdit.className}
-                      onChange={(e) => setStudentToEdit({ ...studentToEdit, className: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
+                    <select
+                      value={studentToEdit.classId || ''}
+                      onChange={(e) => {
+                        const selCls = classes.find((c) => c.id === e.target.value);
+                        setStudentToEdit({
+                          ...studentToEdit,
+                          classId: e.target.value,
+                          className: selCls?.name || '',
+                          teacher: selCls?.teacher || studentToEdit.teacher || '',
+                          grade: selCls?.gradeLevel || studentToEdit.grade
+                        });
+                      }}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#1E293B] text-slate-900 dark:text-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+                    >
+                      <option value="">-- Select English Class --</option>
+                      {classes.filter((c) => c.status !== 'Archived').map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.code} • {c.gradeLevel})
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
-                      {t('students.col_teacher')}
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      {t('students.payment_status', 'Payment Status')}
                     </label>
-                    <input
-                      type="text"
-                      value={studentToEdit.teacher}
-                      onChange={(e) => setStudentToEdit({ ...studentToEdit, teacher: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
+                    <select
+                      value={studentToEdit.paymentStatus || studentToEdit.tuitionStatus || 'Unpaid'}
+                      onChange={(e) => setStudentToEdit({ ...studentToEdit, paymentStatus: e.target.value, tuitionStatus: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#1E293B] text-slate-900 dark:text-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+                    >
+                      <option value="Paid">{t('common.paid', 'Paid')}</option>
+                      <option value="Partial">{t('common.partial', 'Partial')}</option>
+                      <option value="Unpaid">{t('common.unpaid', 'Unpaid')}</option>
+                      <option value="Overdue">Overdue</option>
+                    </select>
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-3">
-                  <p className="font-semibold text-slate-800 text-[11px] uppercase tracking-wider">
-                    {t('students.form_guardian_section')}
+                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#1E293B]/70 border border-slate-200 dark:border-[#29364D] space-y-3">
+                  <p className="font-semibold text-slate-800 dark:text-white text-[11px] uppercase tracking-wider">
+                    {t('students.form_guardian_section', 'Guardian / Contact Information')}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-slate-600 mb-1">{t('students.form_guardian_name')}</label>
+                      <label className="block text-slate-600 dark:text-slate-300 mb-1">{t('students.form_guardian_name', 'Guardian Name')}</label>
                       <input
                         type="text"
-                        value={studentToEdit.guardianName}
+                        value={studentToEdit.guardianName || ''}
                         onChange={(e) => setStudentToEdit({ ...studentToEdit, guardianName: e.target.value })}
-                        required
-                        className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm focus:outline-none"
+                        className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#111C32] border border-slate-300 dark:border-slate-600 text-xs focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-slate-600 mb-1">{t('students.form_guardian_phone')}</label>
+                      <label className="block text-slate-600 dark:text-slate-300 mb-1">{t('students.form_guardian_phone', 'Guardian Phone')}</label>
                       <input
                         type="text"
-                        value={studentToEdit.guardianPhone}
+                        value={studentToEdit.guardianPhone || ''}
                         onChange={(e) => setStudentToEdit({ ...studentToEdit, guardianPhone: e.target.value })}
-                        required
-                        className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-sm focus:outline-none"
+                        className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#111C32] border border-slate-300 dark:border-slate-600 text-xs focus:outline-none font-mono"
                       />
                     </div>
                   </div>
@@ -1587,15 +1893,15 @@ export const StudentsView = () => {
                   <button
                     type="button"
                     onClick={() => setStudentToEdit(null)}
-                    className="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 font-semibold cursor-pointer"
+                    className="px-4 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold cursor-pointer"
                   >
-                    {t('common.cancel')}
+                    {t('common.cancel', 'Cancel')}
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs cursor-pointer"
                   >
-                    {t('common.save')}
+                    {t('common.save', 'Save Changes')}
                   </button>
                 </div>
               </form>
@@ -1613,31 +1919,31 @@ export const StudentsView = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsImportModalOpen(false)}
-              className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
+              className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
-              className="relative w-full max-w-lg bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-10 my-8"
+              className="relative w-full max-w-lg bg-white dark:bg-[#111C32] rounded-2xl shadow-xl border border-slate-200 dark:border-[#29364D] overflow-hidden z-10 my-8"
             >
-              <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+              <div className="p-5 border-b border-slate-100 dark:border-[#29364D] flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-lg bg-indigo-50 text-indigo-600">
+                  <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
                     <Upload size={18} />
                   </div>
                   <div>
-                    <h3 className="font-bold text-base text-slate-900">
-                      {t('students.import_modal_title')}
+                    <h3 className="font-bold text-base text-slate-900 dark:text-white">
+                      {t('students.import_modal_title', 'Import Student Roster')}
                     </h3>
-                    <p className="text-xs text-slate-500">
-                      {t('students.import_modal_sub')}
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {t('students.import_modal_sub', 'Paste comma-separated student records to bulk register.')}
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={() => setIsImportModalOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <X size={18} />
                 </button>
@@ -1646,24 +1952,24 @@ export const StudentsView = () => {
               <form onSubmit={handleImportSubmit} className="p-5 space-y-4 text-xs">
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="font-semibold text-slate-700">
-                      {t('students.import_paste_label')}
+                    <label className="font-semibold text-slate-700 dark:text-slate-300">
+                      {t('students.import_paste_label', 'Paste CSV Rows')}
                     </label>
                     <span className="text-[11px] text-slate-400">
-                      {t('students.import_help')}
+                      Format: Name, Khmer Name, Gender, Grade, Class, Guardian, Phone
                     </span>
                   </div>
                   <textarea
                     rows={6}
                     value={importDataText}
                     onChange={(e) => setImportDataText(e.target.value)}
-                    placeholder={t('students.import_paste_placeholder')}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    placeholder="Sok Pisey, សុខ ពិសី, Female, Grade 4, Grade 4 Cohort A, Sok Dara, +855 12 345 678"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#1E293B] text-slate-900 dark:text-white font-mono text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
 
-                <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 flex items-start gap-2">
-                  <AlertCircle size={15} className="shrink-0 mt-0.5 text-amber-600" />
+                <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 flex items-start gap-2">
+                  <AlertCircle size={15} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
                   <p className="text-[11px] leading-relaxed">
                     Lines must be comma-separated: <strong>Name, Khmer Name, Gender, Grade, Class, Guardian Name, Phone</strong>.
                   </p>
@@ -1673,15 +1979,15 @@ export const StudentsView = () => {
                   <button
                     type="button"
                     onClick={() => setIsImportModalOpen(false)}
-                    className="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 font-semibold cursor-pointer"
+                    className="px-4 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold cursor-pointer"
                   >
-                    {t('common.cancel')}
+                    {t('common.cancel', 'Cancel')}
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs cursor-pointer"
                   >
-                    {t('students.import_btn')}
+                    {t('students.import_btn', 'Import Students')}
                   </button>
                 </div>
               </form>
@@ -1699,33 +2005,33 @@ export const StudentsView = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsBulkAssignOpen(false)}
-              className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
+              className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              className="relative w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-6 z-10 space-y-4"
+              className="relative w-full max-w-md bg-white dark:bg-[#111C32] rounded-2xl shadow-xl border border-slate-200 dark:border-[#29364D] p-6 z-10 space-y-4"
             >
-              <h3 className="font-bold text-base text-slate-900">
-                {t('students.bulk_assign_title')}
+              <h3 className="font-bold text-base text-slate-900 dark:text-white">
+                {t('students.bulk_assign_title', 'Bulk Class Assignment')}
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {t('students.bulk_assign_desc', { count: numDisplay(selectedIds.length) })}
               </p>
 
               <form onSubmit={handleBulkAssignSubmit} className="space-y-4 pt-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    {t('students.select_target_class')}
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    {t('students.select_target_class', 'Select Target Class')}
                   </label>
                   <select
                     value={targetClassId}
                     onChange={(e) => setTargetClassId(e.target.value)}
                     required
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#1E293B] text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
                   >
-                    <option value="">-- {t('students.select_target_class')} --</option>
+                    <option value="">-- {t('students.select_target_class', 'Select Class')} --</option>
                     {classes.map(c => (
                       <option key={c.id} value={c.id}>
                         {c.name} ({formatGrade(c.gradeLevel, lang)} - {c.teacher})
@@ -1738,16 +2044,16 @@ export const StudentsView = () => {
                   <button
                     type="button"
                     onClick={() => setIsBulkAssignOpen(false)}
-                    className="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 text-xs font-semibold cursor-pointer"
+                    className="px-4 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold cursor-pointer"
                   >
-                    {t('common.cancel')}
+                    {t('common.cancel', 'Cancel')}
                   </button>
                   <button
                     type="submit"
                     disabled={!targetClassId}
-                    className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white text-xs font-semibold shadow-xs cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white text-xs font-semibold shadow-xs cursor-pointer"
                   >
-                    {t('common.confirm')}
+                    {t('common.confirm', 'Assign')}
                   </button>
                 </div>
               </form>
@@ -1765,37 +2071,37 @@ export const StudentsView = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsBulkStatusOpen(false)}
-              className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
+              className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              className="relative w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-6 z-10 space-y-4"
+              className="relative w-full max-w-md bg-white dark:bg-[#111C32] rounded-2xl shadow-xl border border-slate-200 dark:border-[#29364D] p-6 z-10 space-y-4"
             >
-              <h3 className="font-bold text-base text-slate-900">
-                {t('students.bulk_change_status_title')}
+              <h3 className="font-bold text-base text-slate-900 dark:text-white">
+                {t('students.bulk_change_status_title', 'Bulk Status Update')}
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {t('students.bulk_selected_count', { count: numDisplay(selectedIds.length) })}
               </p>
 
               <form onSubmit={handleBulkStatusSubmit} className="space-y-4 pt-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    {t('students.select_target_status')}
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    {t('students.select_target_status', 'Select Target Status')}
                   </label>
                   <select
                     value={targetStatus}
                     onChange={(e) => setTargetStatus(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#1E293B] text-xs text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
                   >
-                    <option value="Active">{t('common.active')}</option>
-                    <option value="Inactive">{t('common.inactive')}</option>
-                    <option value="Archived">{t('common.archived')}</option>
-                    <option value="Probation">{t('common.probation')}</option>
-                    <option value="Graduated">{t('common.graduated')}</option>
-                    <option value="Withdrawn">{t('common.withdrawn')}</option>
+                    <option value="Active">{t('common.active', 'Active')}</option>
+                    <option value="Inactive">{t('common.inactive', 'Inactive')}</option>
+                    <option value="Archived">{t('common.archived', 'Archived')}</option>
+                    <option value="Probation">{t('common.probation', 'Probation')}</option>
+                    <option value="Graduated">{t('common.graduated', 'Graduated')}</option>
+                    <option value="Withdrawn">{t('common.withdrawn', 'Withdrawn')}</option>
                   </select>
                 </div>
 
@@ -1803,15 +2109,15 @@ export const StudentsView = () => {
                   <button
                     type="button"
                     onClick={() => setIsBulkStatusOpen(false)}
-                    className="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 text-xs font-semibold cursor-pointer"
+                    className="px-4 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold cursor-pointer"
                   >
-                    {t('common.cancel')}
+                    {t('common.cancel', 'Cancel')}
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs cursor-pointer"
                   >
-                    {t('common.confirm')}
+                    {t('common.confirm', 'Update Status')}
                   </button>
                 </div>
               </form>
@@ -1825,13 +2131,13 @@ export const StudentsView = () => {
         isOpen={!!studentToArchive}
         onClose={() => setStudentToArchive(null)}
         onConfirm={handleArchiveConfirm}
-        title={t('students.archive_confirm_title')}
+        title={t('students.archive_confirm_title', 'Archive Student')}
         description={
           studentToArchive 
             ? t('students.archive_confirm_msg', { name: formatStudentName(studentToArchive, lang) })
             : ''
         }
-        confirmLabel={t('students.archive_btn')}
+        confirmLabel={t('students.archive_btn', 'Archive')}
         confirmVariant="primary"
       />
 
@@ -1840,9 +2146,9 @@ export const StudentsView = () => {
         isOpen={isBulkArchiveConfirmOpen}
         onClose={() => setIsBulkArchiveConfirmOpen(false)}
         onConfirm={handleBulkArchiveConfirm}
-        title={t('students.bulk_archive_confirm_title')}
+        title={t('students.bulk_archive_confirm_title', 'Archive Selected Students')}
         description={t('students.bulk_archive_confirm_msg', { count: numDisplay(selectedIds.length) })}
-        confirmLabel={t('students.bulk_archive')}
+        confirmLabel={t('students.bulk_archive', 'Archive Selected')}
         confirmVariant="primary"
       />
 
@@ -1851,16 +2157,16 @@ export const StudentsView = () => {
         isOpen={!!studentToDelete}
         onClose={() => setStudentToDelete(null)}
         onConfirm={handleDeleteConfirm}
-        title={t('students.delete_confirm_title')}
+        title={t('students.delete_confirm_title', 'Permanently Delete Student')}
         description={
           studentToDelete 
             ? t('students.delete_confirm_msg', { 
                 name: formatStudentName(studentToDelete, lang),
-                id: studentToDelete.id 
+                id: getOfficialStudentId(studentToDelete)
               })
             : ''
         }
-        confirmLabel={t('students.delete_btn')}
+        confirmLabel={t('students.delete_btn', 'Delete Permanently')}
         confirmVariant="danger"
       />
     </div>

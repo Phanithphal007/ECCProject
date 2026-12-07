@@ -1,291 +1,374 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { 
-  GraduationCap, 
-  Menu, 
-  X, 
-  ArrowRight, 
-  Phone, 
-  Mail, 
-  MapPin, 
-  Globe, 
-  LogIn, 
+import {
+  GraduationCap,
+  Menu,
+  X,
+  LogIn,
   LayoutDashboard,
-  CheckCircle2,
-  BookOpen
+  BookOpen,
+  ArrowRight,
+  Mail,
+  Sparkles,
 } from 'lucide-react';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { ThemeSwitcher } from '../components/ThemeSwitcher';
-import { useApp } from '../context/useApp';
+import { useAuth } from '../context/AuthContext';
+import { publicAsset, ECC_BRAND_LOGO_PATH } from '../utils/publicAsset';
+import { OFFICIAL_INSTITUTION as INSTITUTION } from '../constants/institution';
 
 export const PublicLayout = ({ children }) => {
   const { t } = useTranslation();
   const location = useLocation();
-  const { userRole, currentUser } = useApp();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { isAuthenticated, user, role } = useAuth();
+  const [menuOpenPath, setMenuOpenPath] = useState(null);
+  const [logoError, setLogoError] = useState(false);
 
-  const isLoggedIn = Boolean(currentUser && userRole);
+  const isLoggedIn = Boolean(isAuthenticated && user && role);
+  const mobileMenuOpen = menuOpenPath === location.pathname;
+  const closeMobileMenu = () => setMenuOpenPath(null);
+  const toggleMobileMenu = () =>
+    setMenuOpenPath((prev) => (prev === location.pathname ? null : location.pathname));
 
   const getDashboardPath = () => {
-    if (userRole === 'admin') return '/admin/dashboard';
-    if (userRole === 'parent') return '/parent/dashboard';
-    if (userRole === 'student') return '/student/dashboard';
-    return '/';
+    if (role === 'parent') return '/parent/dashboard';
+    if (role === 'student') return '/student/dashboard';
+    return '/admin/dashboard';
+  };
+
+  const getPortalLabel = () => {
+    if (role === 'parent') return t('publicSite.nav.parentPortal', 'Parent Portal');
+    if (role === 'student') return t('publicSite.nav.studentPortal', 'Student Portal');
+    return t('publicSite.nav.adminPortal', 'Admin Portal');
   };
 
   const navLinks = [
-    { to: '/', label: t('nav.home', 'Home') },
-    { to: '/about', label: t('nav.about', 'About ECC') },
-    { to: '/courses', label: t('nav.courses', 'Courses') },
-    { to: '/pricing', label: t('nav.pricing', 'Pricing') },
-    { to: '/teachers', label: t('nav.teachers', 'Teachers') },
-    { to: '/contact', label: t('nav.contact', 'Contact') }
+    { to: '/', label: t('publicSite.nav.home', 'Home') },
+    { to: '/about', label: t('publicSite.nav.about', 'About ECC') },
+    { to: '/courses', label: t('publicSite.nav.courses', 'Courses') },
+    { to: '/pricing', label: t('publicSite.nav.pricing', 'Tuition & Fees') },
+    { to: '/teachers', label: t('publicSite.nav.teachers', 'Teachers') },
+    { to: '/contact', label: t('publicSite.nav.contact', 'Contact') },
   ];
 
-  return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-[#F8FAFC] flex flex-col transition-colors duration-200">
-      {/* Top Banner: Contact & Operating Hours */}
-      <div className="bg-indigo-900 text-indigo-100 text-[11px] py-1.5 px-4 sm:px-8 flex items-center justify-between border-b border-indigo-800">
-        <div className="flex items-center gap-4 flex-wrap">
-          <span className="flex items-center gap-1">
-            <Phone size={12} className="text-indigo-400" />
-            <span>+855 12 888 999 / +855 23 888 777</span>
-          </span>
-          <span className="hidden md:flex items-center gap-1">
-            <Mail size={12} className="text-indigo-400" />
-            <span>admissions@ecc.edu.kh</span>
-          </span>
-          <span className="hidden lg:flex items-center gap-1 text-indigo-300">
-            <MapPin size={12} className="text-indigo-400" />
-            <span>Phnom Penh Campus: St 271, Meanchey</span>
-          </span>
-        </div>
+  const isLinkActive = (to) => {
+    if (to === '/') return location.pathname === '/';
+    return location.pathname === to || location.pathname.startsWith(`${to}/`);
+  };
 
-        <div className="flex items-center gap-3">
-          <span className="hidden sm:inline text-indigo-300">Mon - Sat: 07:30 AM - 08:30 PM</span>
+  return (
+    <div className="min-h-dvh bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-[#F8FAFC] flex flex-col overflow-x-clip transition-colors duration-200">
+      {/* Top Official Identity Banner */}
+      <div className="bg-indigo-950 text-indigo-100 text-[11px] py-1.5 px-4 sm:px-8 border-b border-indigo-900/80">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 flex-wrap">
+          <span className="font-siemreap font-medium tracking-wide truncate">
+            {INSTITUTION.khmerName}
+          </span>
+          <span className="hidden sm:inline-flex items-center gap-1.5 text-indigo-200 font-siemreap">
+            <Sparkles size={12} className="text-amber-300 shrink-0" />
+            <span>{t('publicSite.brand.motto', 'រៀនទីនេះ ចេះទីនេះ ទំនាក់ទំនងគ្រប់ទីកន្លែង')}</span>
+          </span>
         </div>
       </div>
 
       {/* Main Public Header */}
-      <header className="sticky top-0 z-40 h-18 bg-white/95 dark:bg-[#111C32]/95 backdrop-blur-md border-b border-slate-200/90 dark:border-[#29364D] px-4 sm:px-8 flex items-center justify-between">
-        {/* Logo */}
-        <Link to="/" className="flex items-center gap-3 group shrink-0">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#4338CA] to-[#4F46E5] flex items-center justify-center text-white shadow-md shadow-indigo-600/20 group-hover:scale-105 transition-transform">
-            <GraduationCap size={24} />
-          </div>
-          <div>
-            <span className="font-extrabold text-lg tracking-tight text-slate-900 dark:text-white font-heading block leading-none">
-              ECC EduManage
-            </span>
-            <span className="text-[10px] text-slate-400 font-medium block mt-0.5">
-              English Learning Center
-            </span>
-          </div>
-        </Link>
+      <header className="sticky top-0 z-40 min-h-[4.5rem] bg-white/95 dark:bg-[#111C32]/95 backdrop-blur-md border-b border-slate-200/90 dark:border-[#29364D] px-4 sm:px-8">
+        <div className="max-w-7xl mx-auto h-[4.5rem] flex items-center justify-between gap-3">
+          {/* Logo */}
+          <Link to="/" className="flex items-center gap-3 group shrink-0 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#4338CA] to-[#4F46E5] flex items-center justify-center text-white shadow-md shadow-indigo-600/20 overflow-hidden shrink-0">
+              {!logoError ? (
+                <img
+                  src={publicAsset(ECC_BRAND_LOGO_PATH)}
+                  alt={INSTITUTION.englishName}
+                  width={40}
+                  height={40}
+                  onError={() => setLogoError(true)}
+                  className="w-full h-full object-cover bg-white"
+                />
+              ) : (
+                <GraduationCap size={22} />
+              )}
+            </div>
+            <div className="min-w-0">
+              <span className="font-extrabold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white font-heading block leading-none truncate">
+                {t('publicSite.brand.shortName', 'ECC EduManage')}
+              </span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium block mt-0.5 truncate max-w-[165px] sm:max-w-none">
+                {INSTITUTION.englishName}
+              </span>
+            </div>
+          </Link>
 
-        {/* Desktop Navigation Links */}
-        <nav className="hidden lg:flex items-center gap-1 xl:gap-2 text-xs font-semibold">
+          {/* Desktop Navigation Links */}
+          <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-1 xl:gap-1.5 text-xs font-semibold">
+            {navLinks.map((link) => {
+              const active = isLinkActive(link.to);
+              return (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  aria-current={active ? 'page' : undefined}
+                  className={`px-3.5 py-2 rounded-xl transition-colors ${
+                    active
+                      ? 'text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 font-bold'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Right Action Buttons */}
+          <div className="flex items-center gap-2 shrink-0">
+            <ThemeSwitcher />
+            <LanguageSwitcher />
+
+            {isLoggedIn ? (
+              <Link
+                to={getDashboardPath()}
+                className="hidden sm:inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors"
+              >
+                <LayoutDashboard size={14} />
+                <span>{getPortalLabel()}</span>
+              </Link>
+            ) : (
+              <div className="hidden sm:flex items-center gap-2">
+                <Link
+                  to="/login"
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+                >
+                  <LogIn size={14} />
+                  <span>{t('publicSite.nav.signIn', 'Sign In')}</span>
+                </Link>
+                <Link
+                  to="/enrollment"
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors inline-flex items-center gap-1.5"
+                >
+                  <BookOpen size={14} />
+                  <span>{t('publicSite.nav.enrollNow', 'Enroll Now')}</span>
+                </Link>
+              </div>
+            )}
+
+            {/* Mobile Hamburger Toggle */}
+            <button
+              type="button"
+              onClick={toggleMobileMenu}
+              aria-expanded={mobileMenuOpen}
+              aria-label="Toggle navigation menu"
+              className="lg:hidden w-11 h-11 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Drawer Navigation Menu */}
+      {mobileMenuOpen && (
+        <nav
+          aria-label="Mobile navigation"
+          className="lg:hidden bg-white dark:bg-[#111C32] border-b border-slate-200 dark:border-[#29364D] px-5 py-4 space-y-1.5 shadow-xl"
+        >
           {navLinks.map((link) => {
-            const isActive = location.pathname === link.to;
+            const active = isLinkActive(link.to);
             return (
               <Link
                 key={link.to}
                 to={link.to}
-                className={`px-3.5 py-2 rounded-xl transition-all ${
-                  isActive
-                    ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 font-bold'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                onClick={closeMobileMenu}
+                className={`block min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                  active
+                    ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 {link.label}
               </Link>
             );
           })}
-        </nav>
 
-        {/* Right Action Buttons */}
-        <div className="flex items-center gap-2 shrink-0">
-          <ThemeSwitcher />
-          <LanguageSwitcher />
-
-          {/* If Logged In: Show "Go to Portal" */}
-          {isLoggedIn ? (
-            <Link
-              to={getDashboardPath()}
-              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors"
-            >
-              <LayoutDashboard size={14} />
-              <span>{userRole === 'parent' ? 'Parent Portal' : userRole === 'student' ? 'Student Space' : 'Admin Dashboard'}</span>
-            </Link>
-          ) : (
-            <div className="hidden sm:flex items-center gap-2">
-              <Link
-                to="/login"
-                className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold transition-colors flex items-center gap-1.5"
-              >
-                <LogIn size={14} />
-                <span>Sign In</span>
-              </Link>
-              <Link
-                to="/enrollment"
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5"
-              >
-                <BookOpen size={14} />
-                <span>Enroll Now</span>
-              </Link>
-            </div>
-          )}
-
-          {/* Mobile Hamburger Toggle */}
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden w-11 h-11 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-            aria-label="Toggle navigation menu"
-          >
-            {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
-          </button>
-        </div>
-      </header>
-
-      {/* Mobile Drawer Navigation Menu */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden bg-white dark:bg-[#111C32] border-b border-slate-200 dark:border-[#29364D] px-5 py-4 space-y-2 shadow-xl animate-in slide-in-from-top-2 duration-150">
-          {navLinks.map((link) => (
-            <Link
-              key={link.to}
-              to={link.to}
-              onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-            >
-              {link.label}
-            </Link>
-          ))}
-
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-2">
+          <div className="pt-3 mt-2 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-2">
             {isLoggedIn ? (
               <Link
                 to={getDashboardPath()}
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={closeMobileMenu}
                 className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-xl bg-indigo-600 text-white text-xs font-bold"
               >
                 <LayoutDashboard size={15} />
-                <span>Open {userRole.toUpperCase()} Dashboard</span>
+                <span>{getPortalLabel()}</span>
               </Link>
             ) : (
               <>
                 <Link
                   to="/login"
-                  onClick={() => setMobileMenuOpen(false)}
+                  onClick={closeMobileMenu}
                   className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white text-xs font-semibold"
                 >
                   <LogIn size={15} />
-                  <span>Sign In</span>
+                  <span>{t('publicSite.nav.signIn', 'Sign In')}</span>
                 </Link>
                 <Link
                   to="/enrollment"
-                  onClick={() => setMobileMenuOpen(false)}
+                  onClick={closeMobileMenu}
                   className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-xl bg-indigo-600 text-white text-xs font-bold"
                 >
                   <BookOpen size={15} />
-                  <span>Enroll / Inquiry</span>
+                  <span>{t('publicSite.nav.enrollNow', 'Enroll Now')}</span>
                 </Link>
               </>
             )}
           </div>
-        </div>
+        </nav>
       )}
 
       {/* Main Page Body */}
       <main className="flex-1">
-        {children}
+        {children ?? <Outlet />}
       </main>
 
       {/* Comprehensive Public Footer */}
       <footer className="bg-slate-900 text-slate-300 pt-14 pb-8 border-t border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 pb-12 border-b border-slate-800">
-            {/* Col 1 & 2: Branding & Mission */}
-            <div className="lg:col-span-2 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 pb-12 border-b border-slate-800">
+            {/* Brand & Official Institution Info */}
+            <div className="lg:col-span-5 space-y-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold">
-                  <GraduationCap size={24} />
+                <div className="w-11 h-11 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold overflow-hidden shrink-0">
+                  {!logoError ? (
+                    <img
+                      src={publicAsset(ECC_BRAND_LOGO_PATH)}
+                      alt={INSTITUTION.englishName}
+                      width={44}
+                      height={44}
+                      loading="lazy"
+                      decoding="async"
+                      onError={() => setLogoError(true)}
+                      className="w-full h-full object-cover bg-white"
+                    />
+                  ) : (
+                    <GraduationCap size={24} />
+                  )}
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-lg text-white">ECC English Learning Center</h3>
-                  <p className="text-xs text-slate-400">Excellence in English Education Since 2018</p>
+                  <h3 className="font-extrabold text-base sm:text-lg text-white leading-snug">
+                    {INSTITUTION.englishName}
+                  </h3>
+                  <p className="text-xs font-siemreap text-indigo-300 mt-0.5">
+                    {INSTITUTION.khmerName}
+                  </p>
                 </div>
               </div>
-              <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
-                Empowering Cambodian youth from Grade 1 to Grade 12 with authentic conversational English, synthetic phonics, and international Cambridge & IELTS standards.
+
+              <p className="text-xs text-slate-400 leading-relaxed max-w-md">
+                {t('publicSite.footer.description')}
               </p>
-              <div className="pt-2 flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-400 text-xs font-semibold border border-slate-700">
-                  <CheckCircle2 size={13} />
-                  <span>Ministry of Education Recognized</span>
-                </span>
-              </div>
+
+              <p className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700/80 text-xs font-siemreap text-indigo-200">
+                <Sparkles size={13} className="text-amber-400 shrink-0" />
+                <span>{t('publicSite.brand.motto', 'រៀនទីនេះ ចេះទីនេះ ទំនាក់ទំនងគ្រប់ទីកន្លែង')}</span>
+              </p>
             </div>
 
-            {/* Col 3: Programs & Courses */}
-            <div>
-              <h4 className="font-bold text-xs uppercase tracking-wider text-white mb-4">English Programs</h4>
-              <ul className="space-y-2 text-xs text-slate-400">
-                <li><Link to="/courses" className="hover:text-white transition-colors">English Alphabet (Ages 4-6)</Link></li>
-                <li><Link to="/courses" className="hover:text-white transition-colors">Phonics Discovery</Link></li>
-                <li><Link to="/courses" className="hover:text-white transition-colors">Primary Basic English</Link></li>
-                <li><Link to="/courses" className="hover:text-white transition-colors">Grammar & Mechanics</Link></li>
-                <li><Link to="/courses" className="hover:text-white transition-colors">Speaking Lab (Native Teachers)</Link></li>
-                <li><Link to="/courses" className="hover:text-white transition-colors">IELTS Preparation</Link></li>
+            {/* Quick Links */}
+            <div className="lg:col-span-2">
+              <h4 className="font-bold text-xs uppercase tracking-wider text-white mb-4">
+                {t('publicSite.footer.programsHeading', 'Quick Links')}
+              </h4>
+              <ul className="space-y-2.5 text-xs text-slate-400">
+                <li>
+                  <Link to="/" className="hover:text-white transition-colors">
+                    {t('publicSite.nav.home', 'Home')}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/courses" className="hover:text-white transition-colors">
+                    {t('publicSite.nav.courses', 'Courses')}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/pricing" className="hover:text-white transition-colors">
+                    {t('publicSite.nav.pricing', 'Tuition & Fees')}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/teachers" className="hover:text-white transition-colors">
+                    {t('publicSite.nav.teachers', 'Teachers')}
+                  </Link>
+                </li>
               </ul>
             </div>
 
-            {/* Col 4: Quick Links */}
-            <div>
-              <h4 className="font-bold text-xs uppercase tracking-wider text-white mb-4">Quick Navigation</h4>
-              <ul className="space-y-2 text-xs text-slate-400">
-                <li><Link to="/" className="hover:text-white transition-colors">Home Page</Link></li>
-                <li><Link to="/about" className="hover:text-white transition-colors">About ECC</Link></li>
-                <li><Link to="/pricing" className="hover:text-white transition-colors">Tuition & Pricing</Link></li>
-                <li><Link to="/teachers" className="hover:text-white transition-colors">Teaching Faculty</Link></li>
-                <li><Link to="/enrollment" className="hover:text-white transition-colors">Enrollment Inquiry</Link></li>
-                <li><Link to="/login" className="hover:text-white transition-colors">Portal Login</Link></li>
+            {/* About & Support */}
+            <div className="lg:col-span-2">
+              <h4 className="font-bold text-xs uppercase tracking-wider text-white mb-4">
+                {t('publicSite.footer.exploreHeading', 'About & Support')}
+              </h4>
+              <ul className="space-y-2.5 text-xs text-slate-400">
+                <li>
+                  <Link to="/about" className="hover:text-white transition-colors">
+                    {t('publicSite.nav.about', 'About ECC')}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/enrollment" className="hover:text-white transition-colors">
+                    {t('publicSite.nav.enrollNow', 'Enroll Now')}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/contact" className="hover:text-white transition-colors">
+                    {t('publicSite.nav.contact', 'Contact')}
+                  </Link>
+                </li>
+                <li>
+                  <Link to={isLoggedIn ? getDashboardPath() : '/login'} className="hover:text-white transition-colors">
+                    {isLoggedIn ? getPortalLabel() : t('publicSite.nav.signIn', 'Sign In')}
+                  </Link>
+                </li>
               </ul>
             </div>
 
-            {/* Col 5: Contact & Campus */}
-            <div>
-              <h4 className="font-bold text-xs uppercase tracking-wider text-white mb-4">Campus Contact</h4>
-              <div className="space-y-3 text-xs text-slate-400">
-                <p className="flex items-start gap-2">
-                  <MapPin size={15} className="text-indigo-400 shrink-0 mt-0.5" />
-                  <span>St 271, Sangkat Boeng Tumpun, Khan Meanchey, Phnom Penh</span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <Phone size={15} className="text-indigo-400 shrink-0" />
-                  <span>+855 12 888 999</span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <Mail size={15} className="text-indigo-400 shrink-0" />
-                  <span>admissions@ecc.edu.kh</span>
-                </p>
+            {/* Admissions & Inquiries */}
+            <div className="lg:col-span-3 space-y-3">
+              <h4 className="font-bold text-xs uppercase tracking-wider text-white">
+                {t('publicSite.footer.admissionsHeading', 'Admissions & Inquiries')}
+              </h4>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                {t('publicSite.footer.admissionsDesc')}
+              </p>
+              <div className="flex flex-col gap-2 pt-1">
+                <Link
+                  to="/enrollment"
+                  className="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors"
+                >
+                  <span>{t('publicSite.footer.submitInquiry', 'Online Enrollment Inquiry')}</span>
+                  <ArrowRight size={14} />
+                </Link>
+                <Link
+                  to="/contact"
+                  className="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 rounded-xl border border-slate-700 hover:bg-slate-800 text-slate-200 text-xs font-semibold transition-colors"
+                >
+                  <Mail size={14} />
+                  <span>{t('publicSite.footer.contactOffice', 'Contact ECC Office')}</span>
+                </Link>
               </div>
             </div>
           </div>
 
-          <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <p>© 2026 ECC English Learning Center. All rights reserved.</p>
-            <div className="flex items-center gap-4">
-              <span>Privacy Policy</span>
-              <span>•</span>
-              <span>Terms of Enrollment</span>
-              <span>•</span>
-              <span>Academic Integrity</span>
-            </div>
+          <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+            <p>
+              © {new Date().getFullYear()} {INSTITUTION.englishName}. {t('publicSite.footer.rights', 'All rights reserved.')}
+            </p>
+            <p className="font-siemreap text-slate-500">
+              {INSTITUTION.department}
+            </p>
           </div>
         </div>
       </footer>
     </div>
   );
 };
-

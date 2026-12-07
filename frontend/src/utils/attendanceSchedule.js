@@ -3,13 +3,10 @@
  * Timezone: Asia/Phnom_Penh
  * 
  * Enforces strict schedule matching, Cambodia local time evaluation,
- * attendance windows with 60-minute grace period, per-class daily locks,
- * and duplicate prevention.
+ * date-based multi-date recording, duplicate prevention, and administrative overrides.
  */
 
 import { expandDays, timeToMinutes, minutesToTime } from './scheduleUtils.js';
-import { mockAttendanceRecords } from '../mock/attendance.js';
-import { mockClasses } from '../mock/classes.js';
 
 /**
  * Official Cambodia Timezone Identifier
@@ -18,15 +15,17 @@ export const CAMBODIA_TIMEZONE = 'Asia/Phnom_Penh';
 
 /**
  * Central Attendance Policy Configuration
- * - earlyOpenMinutes: 0 (Attendance opens strictly at class start time)
- * - gracePeriodMinutes: 60 (Attendance closes 60 minutes after class end time)
  * - allowEditExisting: true (Authorized updating of existing records without duplication)
+ * - allowFutureDates: true (Authorized recording for tomorrow and future scheduled dates)
+ * - allowPastDates: true (Authorized retrospective recording for unrecorded past dates)
  */
 export const ATTENDANCE_POLICY = {
   timeZone: CAMBODIA_TIMEZONE,
   earlyOpenMinutes: 0,
-  gracePeriodMinutes: 60,
-  allowEditExisting: true
+  gracePeriodMinutes: 0,
+  allowEditExisting: true,
+  allowFutureDates: true,
+  allowPastDates: true
 };
 
 /**
@@ -186,16 +185,16 @@ export const getUniqueAttendanceKey = (classId, date) => {
  * Checks whether an attendance record exists for the given class and date
  */
 export const hasAttendanceRecord = (classId, date, attendanceRecords = null) => {
-  const records = attendanceRecords || mockAttendanceRecords;
-  return records.some((a) => a.classId === classId && a.date === date);
+  const records = Array.isArray(attendanceRecords) ? attendanceRecords : [];
+  return records.some((a) => (a.classId === classId || a.class_id === classId) && (a.date === date || a.attendance_date === date));
 };
 
 /**
  * Retrieves the grouped attendance session for a class on a date
  */
 export const getExistingAttendanceRecord = (classId, date, attendanceRecords = null) => {
-  const records = attendanceRecords || mockAttendanceRecords;
-  const matches = records.filter((a) => a.classId === classId && a.date === date);
+  const records = Array.isArray(attendanceRecords) ? attendanceRecords : [];
+  const matches = records.filter((a) => (a.classId === classId || a.class_id === classId) && (a.date === date || a.attendance_date === date));
   if (matches.length === 0) return null;
 
   const first = matches[0];
@@ -203,14 +202,14 @@ export const getExistingAttendanceRecord = (classId, date, attendanceRecords = n
     id: first.sessionId || `SESS-${classId}-${date}`,
     classId,
     date,
-    teacherId: first.teacherId || '',
-    teacherName: first.recordedBy || first.teacherName || 'Teacher',
-    recordedBy: first.recordedBy || 'Teacher',
-    recordedAt: first.recordedAt || first.updatedAt || `${date} 08:00:00`,
-    updatedAt: first.updatedAt || first.recordedAt || `${date} 08:00:00`,
+    teacherId: first.teacherId || first.teacher_id || '',
+    teacherName: first.recordedBy || first.recorded_by || first.teacherName || 'Teacher',
+    recordedBy: first.recordedBy || first.recorded_by || 'Teacher',
+    recordedAt: first.recordedAt || first.created_at || first.updatedAt || `${date} 08:00:00`,
+    updatedAt: first.updatedAt || first.updated_at || `${date} 08:00:00`,
     status: 'Completed',
     studentRecords: matches.map((r) => ({
-      studentId: r.studentId,
+      studentId: r.studentId || r.student_id,
       status: r.status || 'Present',
       remarks: r.remarks || ''
     }))
@@ -219,17 +218,10 @@ export const getExistingAttendanceRecord = (classId, date, attendanceRecords = n
 
 /**
  * Evaluates the attendance state for a class based on schedule, Cambodia time, and existing records.
- * 
- * Returns one of 5 distinct states:
- * - AVAILABLE: Class scheduled today, within window, no record yet -> Track Attendance
- * - NOT_STARTED: Class scheduled today, before start time -> Not Started
- * - ATTENDANCE_RECORDED: Already saved for today -> Attendance Recorded (Locked)
- * - EXPIRED: Window has closed (grace period expired) -> Attendance Closed
- * - NO_CLASS_TODAY: Not a scheduled teaching day -> No Class Today
- * - FUTURE_DATE: Future calendar date -> Future Date
+ * Supports date-based recording across today, tomorrow, future scheduled dates, and past unrecorded dates.
  * 
  * @param {object} cls
- * @param {string|null} dateInput Optional date override
+ * @param {string|null} dateInput Optional date override (YYYY-MM-DD)
  * @param {string|number|null} timeInput Optional time override
  * @param {Array|null} attendanceRecords Optional state records
  * @returns {object} Status evaluation result
@@ -265,134 +257,176 @@ export const evaluateAttendanceStatus = (cls, dateInput = null, timeInput = null
   const existingRecord = getExistingAttendanceRecord(cls.id, targetDateStr, attendanceRecords);
   const hasExisting = Boolean(existingRecord);
 
-  // State C: Attendance Recorded
+  // Case 1: Attendance ALREADY RECORDED
   if (hasExisting) {
     return {
       classId: cls.id,
       date: targetDateStr,
       status: 'ATTENDANCE_RECORDED',
-      canTrack: false, // Locked from creating new records
-      canEdit: ATTENDANCE_POLICY.allowEditExisting, // Allowed to view/edit existing record
-      isLocked: true,
+      canTrack: false, // New tracking not permitted since already taken; viewing is enabled
+      canView: true,
+      canEdit: false,
+      isLocked: false,
       hasExistingRecord: true,
       existingRecord,
       label: 'Attendance Recorded',
+      badge: 'Recorded',
       subtext: isToday ? 'Recorded today' : `Recorded on ${targetDateStr}`,
       message: `Attendance was recorded by ${existingRecord.recordedBy} on ${targetDateStr}.`,
+      tooltip: `Attendance was recorded on ${targetDateStr}. Click to view details.`,
       recordedBy: existingRecord.recordedBy,
       recordedAt: existingRecord.updatedAt || existingRecord.recordedAt,
       schedule
     };
   }
 
-  // Future Date Check
-  if (isFuture) {
-    return {
-      classId: cls.id,
-      date: targetDateStr,
-      status: 'FUTURE_DATE',
-      canTrack: false,
-      canEdit: false,
-      isLocked: true,
-      hasExistingRecord: false,
-      existingRecord: null,
-      label: 'Future Date',
-      subtext: 'Not available yet',
-      message: 'Attendance tracking is not permitted for future dates.',
-      schedule
-    };
-  }
+  // Case 2: Today's Date
+  if (isToday) {
+    // Check if today is a scheduled teaching day
+    if (!schedule.isScheduledDay) {
+      return {
+        classId: cls.id,
+        date: targetDateStr,
+        status: 'NO_CLASS_TODAY',
+        canTrack: false,
+        canView: false,
+        canEdit: false,
+        isLocked: true,
+        hasExistingRecord: false,
+        existingRecord: null,
+        label: 'No Class Scheduled',
+        badge: 'No Class Scheduled',
+        subtext: schedule.days ? `${schedule.days}` : 'No class scheduled today',
+        message: `No class scheduled for ${cls.name} on ${schedule.weekday} (${targetDateStr}). Regular schedule: ${schedule.days}.`,
+        tooltip: `No class scheduled today. Regular schedule: ${schedule.days || 'Non-teaching day'}`,
+        schedule
+      };
+    }
 
-  // State E: No Class Today
-  if (!schedule.isScheduledDay) {
-    return {
-      classId: cls.id,
-      date: targetDateStr,
-      status: 'NO_CLASS_TODAY',
-      canTrack: false,
-      canEdit: false,
-      isLocked: true,
-      hasExistingRecord: false,
-      existingRecord: null,
-      label: 'No Class Today',
-      subtext: schedule.days ? `${schedule.days}` : 'No class scheduled',
-      message: `No class session scheduled for ${cls.name} on ${schedule.weekday}.`,
-      schedule
-    };
-  }
+    // Resolve current time in Cambodia
+    const currentMinutes = (timeInput !== null && timeInput !== undefined)
+      ? (typeof timeInput === 'number' ? timeInput : (timeToMinutes(timeInput) ?? cambodiaNow.totalMinutes))
+      : cambodiaNow.totalMinutes;
 
-  // Past date with NO record is expired
-  if (isPast) {
+    // Sub-case 2A: Before scheduled start time
+    if (currentMinutes < schedule.startMinutes) {
+      return {
+        classId: cls.id,
+        date: targetDateStr,
+        status: 'NOT_STARTED',
+        canTrack: false,
+        canView: false,
+        canEdit: false,
+        isLocked: true,
+        hasExistingRecord: false,
+        existingRecord: null,
+        label: 'Not Yet Open',
+        badge: 'Not Yet Open',
+        subtext: `Opens at ${schedule.startTime}`,
+        message: `Attendance window is not yet open. Opens at ${schedule.startTime} (${schedule.startTime} – ${schedule.endTime}).`,
+        tooltip: `Class starts at ${schedule.startTime}. Attendance opens then (${schedule.startTime} – ${schedule.endTime}).`,
+        schedule
+      };
+    }
+
+    // Sub-case 2B: Between start and end time (Inclusive)
+    if (currentMinutes <= schedule.endMinutes) {
+      return {
+        classId: cls.id,
+        date: targetDateStr,
+        status: 'AVAILABLE',
+        canTrack: true,
+        canView: true,
+        canEdit: true,
+        isLocked: false,
+        hasExistingRecord: false,
+        existingRecord: null,
+        label: 'Attendance Window Open',
+        badge: 'Window Open',
+        subtext: `Window open (${schedule.startTime} – ${schedule.endTime})`,
+        message: `Attendance window is open for today's session (${schedule.startTime} – ${schedule.endTime}).`,
+        tooltip: `Attendance window is open until ${schedule.endTime}`,
+        schedule
+      };
+    }
+
+    // Sub-case 2C: After scheduled end time (Closed)
     return {
       classId: cls.id,
       date: targetDateStr,
       status: 'EXPIRED',
       canTrack: false,
+      canView: false,
       canEdit: false,
       isLocked: true,
       hasExistingRecord: false,
       existingRecord: null,
-      label: 'Attendance Closed',
-      subtext: 'Past date expired',
-      message: 'The attendance window for this past date has expired.',
+      label: 'Attendance Window Closed',
+      badge: 'Window Closed',
+      subtext: `Window closed at ${schedule.endTime}`,
+      message: `Attendance window closed at ${schedule.endTime} (Scheduled: ${schedule.startTime} – ${schedule.endTime}).`,
+      tooltip: `Attendance window closed at ${schedule.endTime}. Allowed time: ${schedule.startTime} – ${schedule.endTime}`,
       schedule
     };
   }
 
-  // Evaluated for TODAY: Compare current Cambodia time with window
-  const currentMinutes = timeInput !== null
-    ? (typeof timeInput === 'number' ? timeInput : timeToMinutes(timeInput))
-    : cambodiaNow.totalMinutes;
+  // Case 3: Future scheduled date (e.g. tomorrow, next week)
+  if (isFuture) {
+    if (schedule.isScheduledDay) {
+      return {
+        classId: cls.id,
+        date: targetDateStr,
+        status: 'SCHEDULED_FUTURE',
+        canTrack: true, // Authorized future session preparation for Admins
+        canView: true,
+        canEdit: true,
+        isLocked: false,
+        hasExistingRecord: false,
+        existingRecord: null,
+        label: 'Future Scheduled Session',
+        badge: 'Future Session',
+        subtext: `Scheduled for ${schedule.weekday}`,
+        message: `Scheduled session on ${targetDateStr} (${schedule.weekday}). You can prepare and record attendance.`,
+        tooltip: `Future scheduled session on ${targetDateStr} (${schedule.weekday})`,
+        schedule
+      };
+    }
 
-  // State B: Not Started (Before class starts)
-  if (currentMinutes < schedule.windowStartMinutes) {
     return {
       classId: cls.id,
       date: targetDateStr,
-      status: 'NOT_STARTED',
+      status: 'NO_CLASS_TODAY',
       canTrack: false,
+      canView: false,
       canEdit: false,
       isLocked: true,
       hasExistingRecord: false,
       existingRecord: null,
-      label: 'Not Started',
-      subtext: `Available at ${schedule.startTime}`,
-      message: `Class starts at ${schedule.startTime}. Attendance opens at ${schedule.windowStartStr}.`,
+      label: 'No Class Scheduled',
+      badge: 'No Class Scheduled',
+      subtext: 'Non-scheduled day',
+      message: `${targetDateStr} (${schedule.weekday}) is not a scheduled teaching day for ${cls.name}.`,
+      tooltip: `Non-scheduled teaching day (${schedule.days || 'N/A'})`,
       schedule
     };
   }
 
-  // State A: Available (During class + 60 min grace period)
-  if (currentMinutes >= schedule.windowStartMinutes && currentMinutes <= schedule.windowEndMinutes) {
-    return {
-      classId: cls.id,
-      date: targetDateStr,
-      status: 'AVAILABLE',
-      canTrack: true,
-      canEdit: false,
-      isLocked: false,
-      hasExistingRecord: false,
-      existingRecord: null,
-      label: 'Track Attendance',
-      subtext: `Window open until ${schedule.windowEndStr}`,
-      message: `Attendance tracking is currently open (closes at ${schedule.windowEndStr}).`,
-      schedule
-    };
-  }
-
-  // State D: Expired (After grace period ends)
+  // Case 4: Past unrecorded date
   return {
     classId: cls.id,
     date: targetDateStr,
-    status: 'EXPIRED',
+    status: 'PAST_UNRECORDED',
     canTrack: false,
+    canView: false,
     canEdit: false,
     isLocked: true,
     hasExistingRecord: false,
     existingRecord: null,
-    label: 'Attendance Closed',
-    subtext: `Closed at ${schedule.windowEndStr}`,
-    message: `Attendance window closed at ${schedule.windowEndStr} (60 min grace period ended).`,
+    label: 'Past Unrecorded Date',
+    badge: 'Past Unrecorded',
+    subtext: 'Attendance pending',
+    message: `Attendance was not recorded for past date ${targetDateStr}.`,
+    tooltip: `Past unrecorded date: ${targetDateStr}`,
     schedule
   };
 };

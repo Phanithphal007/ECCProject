@@ -6,15 +6,7 @@
 
 declare(strict_types=1);
 
-header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With");
-header("Content-Type: application/json; charset=UTF-8");
-
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
-    http_response_code(200);
-    exit;
-}
+require_once dirname(__DIR__) . '/config/cors.php';
 
 class ScheduleController {
     private ?PDO $db;
@@ -35,32 +27,34 @@ class ScheduleController {
     }
 
     public function __construct() {
-        $host = getenv('DB_HOST') ?: 'localhost';
-        $dbname = getenv('DB_NAME') ?: 'edumanage_db';
-        $user = getenv('DB_USER') ?: 'root';
-        $pass = getenv('DB_PASS') ?: '';
-
+        require_once dirname(__DIR__) . '/config/database.php';
         try {
-            $this->db = new PDO(
-                "mysql:host={$host};dbname={$dbname};charset=utf8mb4",
-                $user,
-                $pass,
-                [
-                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                ]
-            );
+            $this->db = Database::getConnection();
         } catch (Throwable $e) {
             $this->db = null;
         }
     }
 
     public function handleRequest(): void {
+        require_once dirname(__DIR__) . '/middleware/RoleMiddleware.php';
+        
         $method = $_SERVER['REQUEST_METHOD'];
+        if ($method === 'GET') {
+            RoleMiddleware::requireStaff();
+        } else {
+            RoleMiddleware::requireAdmin();
+        }
+
         $action = $_GET['action'] ?? 'all';
         $id = $_GET['id'] ?? null;
 
         try {
+            if (!$this->db) {
+                http_response_code(500);
+                echo json_encode(['success' => false, 'error' => 'Database service temporarily unavailable.']);
+                return;
+            }
+
             switch ($method) {
                 case 'GET':
                     if ($action === 'periods') {
@@ -85,6 +79,10 @@ class ScheduleController {
                         $this->createTeachingPeriod();
                     } elseif ($action === 'assign-period-teachers') {
                         $this->assignPeriodTeachers();
+                    } elseif ($action === 'assign-period-classes') {
+                        $this->assignPeriodClasses();
+                    } elseif ($action === 'remove-period-class') {
+                        $this->removePeriodClass();
                     } elseif ($action === 'availability') {
                         $this->saveTeacherAvailability();
                     } elseif ($action === 'batch-availability') {
@@ -115,6 +113,8 @@ class ScheduleController {
                         $this->deleteTeachingPeriod($id);
                     } elseif ($action === 'remove-period-teacher') {
                         $this->removePeriodTeacher();
+                    } elseif ($action === 'remove-period-class') {
+                        $this->removePeriodClass();
                     } elseif ($action === 'availability') {
                         $this->deleteTeacherAvailability($id);
                     } elseif ($action === 'schedule') {
@@ -650,18 +650,17 @@ class ScheduleController {
                 t.name AS teacherName,
                 t.avatar AS teacherAvatar,
                 s.name AS subjectName,
-                COALESCE(c.student_location, c.room, 'Student\'s Home') AS studentLocation,
+                COALESCE(c.student_location, c.room, 'Student''s Home') AS studentLocation,
                 c.days,
                 c.time,
                 c.schedule,
                 c.academic_year AS academicYear,
                 c.capacity,
                 c.status,
-                COUNT(e.student_id) AS enrolledCount
+                (SELECT COUNT(*) FROM `enrollments` e WHERE e.class_id = c.id AND e.status = 'Active') AS enrolledCount
             FROM `classes` c
             LEFT JOIN `teachers` t ON c.teacher_id = t.id
             LEFT JOIN `subjects` s ON c.subject_id = s.id
-            LEFT JOIN `enrollments` e ON c.id = e.class_id AND e.status = 'Active'
             WHERE 1=1
         ";
         $params = [];
@@ -675,7 +674,7 @@ class ScheduleController {
             $params[] = $status;
         }
 
-        $query .= " GROUP BY c.id ORDER BY c.days ASC, c.time ASC";
+        $query .= " ORDER BY c.days ASC, c.time ASC";
         $stmt = $this->db->prepare($query);
         $stmt->execute($params);
         $classes = $stmt->fetchAll();
@@ -687,7 +686,8 @@ class ScheduleController {
         $teacherId = $_GET['teacher_id'] ?? null;
 
         if (!$this->db) {
-            echo json_encode(['success' => true, 'data' => []]);
+            http_response_code(500);
+            echo json_encode(['success' => false, 'error' => 'Database service temporarily unavailable.']);
             return;
         }
 
@@ -700,16 +700,15 @@ class ScheduleController {
                 c.days,
                 c.time,
                 c.schedule,
-                COALESCE(c.student_location, c.room, 'Student\'s Home') AS location,
+                COALESCE(c.student_location, c.room, 'Student''s Home') AS location,
                 c.teacher_id AS teacherId,
                 t.name AS teacherName,
                 t.avatar AS teacherAvatar,
                 s.name AS subjectName,
-                COUNT(e.student_id) AS enrolledCount
+                (SELECT COUNT(*) FROM `enrollments` e WHERE e.class_id = c.id AND e.status = 'Active') AS enrolledCount
             FROM `classes` c
             INNER JOIN `teachers` t ON c.teacher_id = t.id
             LEFT JOIN `subjects` s ON c.subject_id = s.id
-            LEFT JOIN `enrollments` e ON c.id = e.class_id AND e.status = 'Active'
             WHERE c.status = 'Active'
         ";
         $params = [];
@@ -717,7 +716,6 @@ class ScheduleController {
             $query .= " AND c.teacher_id = ?";
             $params[] = $teacherId;
         }
-        $query .= " GROUP BY c.id";
 
         $stmt = $this->db->prepare($query);
         $stmt->execute($params);
@@ -1051,21 +1049,67 @@ class ScheduleController {
         if ($this->db) {
             $stmt = $this->db->prepare("
                 UPDATE `teacher_schedules`
-                SET `days` = COALESCE(?, `days`),
+                SET `teacher_id` = COALESCE(?, `teacher_id`),
+                    `class_id` = COALESCE(?, `class_id`),
+                    `period_id` = COALESCE(?, `period_id`),
+                    `days` = COALESCE(?, `days`),
                     `start_time` = COALESCE(?, `start_time`),
                     `end_time` = COALESCE(?, `end_time`),
+                    `effective_start_date` = COALESCE(?, `effective_start_date`),
+                    `effective_end_date` = COALESCE(?, `effective_end_date`),
+                    `academic_year` = COALESCE(?, `academic_year`),
                     `status` = COALESCE(?, `status`),
                     `notes` = COALESCE(?, `notes`)
                 WHERE `id` = ?
             ");
             $stmt->execute([
+                $input['teacherId'] ?? null,
+                $input['classId'] ?? null,
+                $input['periodId'] ?? null,
                 $input['days'] ?? null,
                 $input['startTime'] ?? null,
                 $input['endTime'] ?? null,
+                $input['effectiveStartDate'] ?? null,
+                $input['effectiveEndDate'] ?? null,
+                $input['academicYear'] ?? null,
                 $input['status'] ?? null,
                 $input['notes'] ?? null,
                 $schId
             ]);
+
+            // Sync with class table if classId is present or linked
+            $affectedClassId = $input['classId'] ?? null;
+            if (!$affectedClassId) {
+                $cStmt = $this->db->prepare("SELECT class_id FROM `teacher_schedules` WHERE id = ?");
+                $cStmt->execute([$schId]);
+                $affectedClassId = $cStmt->fetchColumn() ?: null;
+            }
+
+            if ($affectedClassId) {
+                $days = $input['days'] ?? null;
+                $startTime = $input['startTime'] ?? null;
+                $endTime = $input['endTime'] ?? null;
+                $formattedTime = ($startTime && $endTime) ? "{$startTime} – {$endTime}" : null;
+                $scheduleStr = ($days && $formattedTime) ? "{$days} • {$formattedTime}" : null;
+
+                $upCls = $this->db->prepare("
+                    UPDATE `classes`
+                    SET `teacher_id` = COALESCE(?, `teacher_id`),
+                        `period_id` = COALESCE(?, `period_id`),
+                        `days` = COALESCE(?, `days`),
+                        `time` = COALESCE(?, `time`),
+                        `schedule` = COALESCE(?, `schedule`)
+                    WHERE `id` = ?
+                ");
+                $upCls->execute([
+                    $input['teacherId'] ?? null,
+                    $input['periodId'] ?? null,
+                    $days,
+                    $formattedTime,
+                    $scheduleStr,
+                    $affectedClassId
+                ]);
+            }
         }
 
         echo json_encode(['success' => true, 'message' => 'Teaching schedule updated successfully']);
@@ -1106,68 +1150,8 @@ class ScheduleController {
      */
     private function getTeachingPeriods(): void {
         if (!$this->db) {
-            // Fallback periods for development / offline MySQL
-            $fallbackPeriods = [
-                [
-                    'id' => 'PRD-MORN',
-                    'name' => 'Morning Period',
-                    'startTime' => '08:00 AM',
-                    'endTime' => '12:00 PM',
-                    'days' => 'Monday – Friday',
-                    'status' => 'Active',
-                    'description' => 'Primary and foundational morning curriculum block',
-                    'assignedTeachers' => [
-                        ['id' => 'TCH-01', 'name' => 'Teacher Sophea Heng', 'role' => 'Head of Primary English', 'avatar' => 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=150', 'assignedDays' => 'Monday – Friday'],
-                        ['id' => 'TCH-02', 'name' => 'Teacher Michael Davies', 'role' => 'Lower Secondary Lead', 'avatar' => 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150', 'assignedDays' => 'Monday, Wednesday, Friday'],
-                        ['id' => 'TCH-03', 'name' => 'Teacher Sovannary Long', 'role' => 'Young Learners Specialist', 'avatar' => 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150', 'assignedDays' => 'Monday – Friday']
-                    ],
-                    'activeClassesCount' => 3
-                ],
-                [
-                    'id' => 'PRD-AFTN',
-                    'name' => 'Afternoon Period',
-                    'startTime' => '01:00 PM',
-                    'endTime' => '05:00 PM',
-                    'days' => 'Monday – Friday',
-                    'status' => 'Active',
-                    'description' => 'Core secondary and writing development block',
-                    'assignedTeachers' => [
-                        ['id' => 'TCH-01', 'name' => 'Teacher Sophea Heng', 'role' => 'Head of Primary English', 'avatar' => 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=150', 'assignedDays' => 'Monday – Friday'],
-                        ['id' => 'TCH-02', 'name' => 'Teacher Michael Davies', 'role' => 'Lower Secondary Lead', 'avatar' => 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150', 'assignedDays' => 'Monday, Wednesday, Friday'],
-                        ['id' => 'TCH-03', 'name' => 'Teacher Sovannary Long', 'role' => 'Young Learners Specialist', 'avatar' => 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150', 'assignedDays' => 'Monday – Friday'],
-                        ['id' => 'TCH-04', 'name' => 'Teacher David Miller', 'role' => 'Upper Secondary & Exam Lead', 'avatar' => 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150', 'assignedDays' => 'Monday – Friday']
-                    ],
-                    'activeClassesCount' => 4
-                ],
-                [
-                    'id' => 'PRD-EVEN',
-                    'name' => 'Evening Period',
-                    'startTime' => '05:00 PM',
-                    'endTime' => '08:00 PM',
-                    'days' => 'Monday – Friday',
-                    'status' => 'Active',
-                    'description' => 'Adult conversational and exam prep classes',
-                    'assignedTeachers' => [
-                        ['id' => 'TCH-04', 'name' => 'Teacher David Miller', 'role' => 'Upper Secondary & Exam Lead', 'avatar' => 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150', 'assignedDays' => 'Monday – Friday']
-                    ],
-                    'activeClassesCount' => 0
-                ],
-                [
-                    'id' => 'PRD-WKND',
-                    'name' => 'Weekend Literacy Period',
-                    'startTime' => '08:00 AM',
-                    'endTime' => '04:30 PM',
-                    'days' => 'Saturday & Sunday',
-                    'status' => 'Active',
-                    'description' => 'Weekend intensive literacy club and IELTS coaching',
-                    'assignedTeachers' => [
-                        ['id' => 'TCH-03', 'name' => 'Teacher Sovannary Long', 'role' => 'Young Learners Specialist', 'avatar' => 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150', 'assignedDays' => 'Saturday & Sunday'],
-                        ['id' => 'TCH-04', 'name' => 'Teacher David Miller', 'role' => 'Upper Secondary & Exam Lead', 'avatar' => 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150', 'assignedDays' => 'Saturday & Sunday']
-                    ],
-                    'activeClassesCount' => 0
-                ]
-            ];
-            echo json_encode(['success' => true, 'data' => $fallbackPeriods]);
+            http_response_code(500);
+            echo json_encode(['success' => false, 'error' => 'Database connection unavailable']);
             return;
         }
 
@@ -1177,16 +1161,16 @@ class ScheduleController {
 
             $result = [];
             foreach ($periods as $p) {
-                // 1. Query active classes strictly assigned to this period with a valid teacher and active schedule
+                // 1. Query active classes strictly assigned to this period with or without an assigned teacher
                 $clsStmt = $this->db->prepare("
                     SELECT DISTINCT 
-                        c.id, c.code, c.name, c.days, c.time, c.student_location, c.capacity,
+                        c.id, c.code, c.name, c.grade_level, c.days, c.time, c.student_location, c.capacity,
                         t.id AS teacher_id, t.name AS teacher_name, t.avatar AS teacher_avatar,
                         s.name AS subject_name
                     FROM `classes` c
-                    INNER JOIN `teachers` t ON c.teacher_id = t.id AND t.id != '' AND t.status = 'Active'
+                    LEFT JOIN `teachers` t ON c.teacher_id = t.id AND t.id != ''
                     LEFT JOIN `subjects` s ON c.subject_id = s.id
-                    LEFT JOIN `teacher_schedules` ts ON ts.class_id = c.id AND ts.teacher_id = t.id
+                    LEFT JOIN `teacher_schedules` ts ON ts.class_id = c.id AND (ts.teacher_id = t.id OR t.id IS NULL)
                     WHERE c.status = 'Active'
                       AND (c.period_id = :p_id OR ts.period_id = :p_id_2)
                       AND (
@@ -1249,6 +1233,7 @@ class ScheduleController {
                     'classes' => array_map(function($c) {
                         $c['days'] = self::sanitizeSchedule($c['days'] ?? '');
                         $c['time'] = self::sanitizeSchedule($c['time'] ?? '');
+                        $c['teacherName'] = $c['teacher_name'] ?? 'Unassigned';
                         return $c;
                     }, $periodClasses)
                 ];
@@ -1378,16 +1363,44 @@ class ScheduleController {
                     http_response_code(409);
                     echo json_encode([
                         'success' => false,
-                        'error' => "Cannot delete period because {$count} active class(es) are currently assigned to it."
+                        'error' => "Cannot delete period because {$count} active class(es) are currently assigned to it. Please reassign or unassign those classes first."
                     ]);
                     return;
                 }
-            } catch (Throwable $e) {
-                // Column might not exist yet
-            }
+            } catch (Throwable $e) {}
 
-            $stmt = $this->db->prepare("DELETE FROM `teaching_periods` WHERE `id` = ?");
-            $stmt->execute([$periodId]);
+            // Check if active teacher schedules depend on this period
+            $checkSch = $this->db->prepare("SELECT COUNT(*) FROM `teacher_schedules` WHERE `period_id` = ? AND `status` NOT IN ('Cancelled', 'Completed')");
+            try {
+                $checkSch->execute([$periodId]);
+                $schCount = (int)$checkSch->fetchColumn();
+                if ($schCount > 0) {
+                    http_response_code(409);
+                    echo json_encode([
+                        'success' => false,
+                        'error' => "Cannot delete period because {$schCount} active teaching schedule(s) are linked to it."
+                    ]);
+                    return;
+                }
+            } catch (Throwable $e) {}
+
+            $this->db->beginTransaction();
+            try {
+                // Clean up period_teachers
+                $delPT = $this->db->prepare("DELETE FROM `period_teachers` WHERE `period_id` = ?");
+                $delPT->execute([$periodId]);
+
+                // Delete the period
+                $stmt = $this->db->prepare("DELETE FROM `teaching_periods` WHERE `id` = ?");
+                $stmt->execute([$periodId]);
+
+                $this->db->commit();
+            } catch (Throwable $e) {
+                $this->db->rollBack();
+                http_response_code(500);
+                echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+                return;
+            }
         }
 
         echo json_encode(['success' => true, 'message' => 'Teaching period deleted successfully']);
@@ -1449,15 +1462,105 @@ class ScheduleController {
         }
 
         if ($this->db) {
-            $stmt = $this->db->prepare("DELETE FROM `period_teachers` WHERE `period_id` = ? AND `teacher_id` = ?");
-            $stmt->execute([$periodId, $teacherId]);
+            $this->db->beginTransaction();
+            try {
+                // 1. Remove from period_teachers
+                $stmt = $this->db->prepare("DELETE FROM `period_teachers` WHERE `period_id` = ? AND `teacher_id` = ?");
+                $stmt->execute([$periodId, $teacherId]);
+
+                // 2. Unassign teacher from active classes in this period to ensure clean unassignment
+                $upCls = $this->db->prepare("UPDATE `classes` SET `teacher_id` = NULL WHERE `period_id` = ? AND `teacher_id` = ?");
+                $upCls->execute([$periodId, $teacherId]);
+
+                // 3. Mark active teacher_schedules in this period as Cancelled
+                $upSch = $this->db->prepare("UPDATE `teacher_schedules` SET `status` = 'Cancelled' WHERE `period_id` = ? AND `teacher_id` = ?");
+                $upSch->execute([$periodId, $teacherId]);
+
+                $this->db->commit();
+            } catch (Throwable $e) {
+                $this->db->rollBack();
+                http_response_code(500);
+                echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+                return;
+            }
         }
 
         echo json_encode(['success' => true, 'message' => 'Teacher removed from period successfully']);
     }
+
+    private function assignPeriodClasses(): void {
+        $input = json_decode(file_get_contents('php://input'), true);
+        $periodId = $input['periodId'] ?? null;
+        $classIds = $input['classIds'] ?? ($input['classes'] ?? []);
+
+        if (!$periodId || !is_array($classIds)) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'periodId and classIds array are required']);
+            return;
+        }
+
+        if ($this->db) {
+            $this->db->beginTransaction();
+            try {
+                $upCls = $this->db->prepare("UPDATE `classes` SET `period_id` = ? WHERE `id` = ?");
+                foreach ($classIds as $cId) {
+                    $cleanId = is_array($cId) ? ($cId['id'] ?? '') : (string)$cId;
+                    if ($cleanId !== '') {
+                        $upCls->execute([$periodId, $cleanId]);
+                    }
+                }
+                $this->db->commit();
+            } catch (Throwable $e) {
+                $this->db->rollBack();
+                http_response_code(500);
+                echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+                return;
+            }
+        }
+
+        echo json_encode([
+            'success' => true,
+            'message' => 'Classes assigned to teaching period successfully',
+            'data' => ['periodId' => $periodId, 'classIds' => $classIds]
+        ]);
+    }
+
+    private function removePeriodClass(): void {
+        $input = json_decode(file_get_contents('php://input'), true);
+        $periodId = $input['periodId'] ?? ($_GET['period_id'] ?? null);
+        $classId = $input['classId'] ?? ($_GET['class_id'] ?? null);
+
+        if (!$periodId || !$classId) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'periodId and classId are required']);
+            return;
+        }
+
+        if ($this->db) {
+            $this->db->beginTransaction();
+            try {
+                // 1. Unlink class from period
+                $stmt = $this->db->prepare("UPDATE `classes` SET `period_id` = NULL WHERE `id` = ? AND `period_id` = ?");
+                $stmt->execute([$classId, $periodId]);
+
+                // 2. Unlink teacher_schedules from period
+                $upSch = $this->db->prepare("UPDATE `teacher_schedules` SET `period_id` = NULL WHERE `class_id` = ? AND `period_id` = ?");
+                $upSch->execute([$classId, $periodId]);
+
+                $this->db->commit();
+            } catch (Throwable $e) {
+                $this->db->rollBack();
+                http_response_code(500);
+                echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+                return;
+            }
+        }
+
+        echo json_encode(['success' => true, 'message' => 'Class unassigned from teaching period successfully']);
+    }
 }
 
-if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === 'schedules.php') {
+if (defined('ECC_API_GATEWAY') || basename($_SERVER['SCRIPT_FILENAME'] ?? '') === 'schedules.php') {
     $controller = new ScheduleController();
     $controller->handleRequest();
 }

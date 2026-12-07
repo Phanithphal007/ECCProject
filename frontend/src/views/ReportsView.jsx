@@ -1,43 +1,56 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'motion/react';
 import { Download, CheckCircle2, TrendingUp, Loader2 } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 import { useApp } from '../context/useApp';
 import { generateReportPdf } from '../services/pdfGenerator';
+import { apiClient } from '../services/apiClient';
 
 export const ReportsView = () => {
   const { t } = useTranslation();
   const { addToast } = useApp();
   const [downloadingId, setDownloadingId] = useState(null);
+  const [liveStats, setLiveStats] = useState(null);
+
+  useEffect(() => {
+    apiClient.get('/reports.php').then((res) => {
+      const data = res?.data || res;
+      if (data && typeof data === 'object' && res?.success !== false) {
+        setLiveStats(data);
+      }
+    }).catch((err) => {
+      console.warn('Failed to load reports summary:', err);
+    });
+  }, []);
 
   const reports = [
     {
       id: "REP-01",
       title: "Monthly Student Attendance Summary — All Grades",
       titleKhmer: "របាយការណ៍សង្ខេបវត្តមានសិស្សប្រចាំខែ",
-      period: "October 2026",
+      period: "Current Term",
       type: t('reports.attendance_report', 'Attendance Report'),
       fileSize: "1.2 MB",
-      generatedDate: "Nov 01, 2026",
+      generatedDate: "Live Sync",
       summary: [
-        { label: 'Total Enrolled', value: '142 Students' },
-        { label: 'Attendance Rate', value: '96.8%' },
-        { label: 'Authorized Leaves', value: '12' }
+        { label: 'Total Enrolled', value: `${liveStats?.totalStudents ?? 0} Students` },
+        { label: 'Attendance Rate', value: `${liveStats?.attendanceRate ?? 0}%` },
+        { label: 'Authorized Leaves', value: `${liveStats?.excusedLeaves ?? 0}` }
       ]
     },
     {
       id: "REP-02",
       title: "Quarterly English Examination Score Distribution",
       titleKhmer: "ការបែងចែកពិន្ទុប្រឡងភាសាអង់គ្លេសប្រចាំត្រីមាស",
-      period: "Q3 2026",
+      period: "Current Term",
       type: t('reports.evaluation_report', 'Evaluation Report'),
       fileSize: "2.4 MB",
-      generatedDate: "Oct 25, 2026",
+      generatedDate: "Live Sync",
       summary: [
-        { label: 'Pass Rate', value: '94.2%' },
-        { label: 'Grade A Students', value: '54' },
-        { label: 'Highest Score', value: '99/100' }
+        { label: 'Pass Rate', value: `${liveStats?.passRate ?? 0}%` },
+        { label: 'Grade A Students', value: `${liveStats?.gradeACount ?? 0}` },
+        { label: 'Highest Score', value: `${liveStats?.highestScore ?? 0}/100` }
       ]
     },
     {
@@ -47,11 +60,11 @@ export const ReportsView = () => {
       period: "Term 4 (Active)",
       type: t('reports.financial_report', 'Financial Report'),
       fileSize: "840 KB",
-      generatedDate: "Yesterday",
+      generatedDate: "Today",
       summary: [
-        { label: 'Collected', value: '$18,450.00' },
-        { label: 'Pending Collection', value: '$1,200.00' },
-        { label: 'Collection Rate', value: '93.9%' }
+        { label: 'Collected', value: `$${Number(liveStats?.totalRevenue ?? 0).toFixed(2)}` },
+        { label: 'Pending Collection', value: `$${Number(liveStats?.pendingRevenue ?? 0).toFixed(2)}` },
+        { label: 'Collection Rate', value: `${liveStats?.collectionRate ?? 0}%` }
       ]
     },
     {
@@ -61,11 +74,11 @@ export const ReportsView = () => {
       period: "Term 4",
       type: t('reports.enrollment_report', 'Enrollment Report'),
       fileSize: "650 KB",
-      generatedDate: "Oct 15, 2026",
+      generatedDate: "Today",
       summary: [
-        { label: 'Active Teachers', value: '18' },
-        { label: 'Total Classes', value: '26' },
-        { label: 'Average Class Size', value: '18 Students' }
+        { label: 'Active Teachers', value: `${liveStats?.totalTeachers ?? 0}` },
+        { label: 'Total Classes', value: `${liveStats?.totalClasses ?? 0}` },
+        { label: 'Average Class Size', value: `${liveStats?.avgClassSize ?? 0} Students` }
       ]
     }
   ];

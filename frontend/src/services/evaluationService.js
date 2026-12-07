@@ -1,21 +1,20 @@
 import { apiClient } from './apiClient';
-import { mockEvaluations } from '../mock/evaluations';
 
 export const evaluationService = {
-  async getEvaluations(studentId = 'STU-1020') {
+  async getEvaluations(studentId = null) {
+    const endpoint = studentId
+      ? `/evaluations/list.php?studentId=${encodeURIComponent(studentId)}`
+      : '/evaluations/list.php';
     return apiClient.request({
-      endpoint: `/evaluations/list.php?studentId=${encodeURIComponent(studentId)}`,
-      method: 'GET',
-      mockFallback: () => mockEvaluations.filter((e) => !studentId || e.studentId === studentId)
+      endpoint,
+      method: 'GET'
     });
   },
 
   async getEvaluationById(evaluationId) {
     return apiClient.request({
       endpoint: `/evaluations/detail.php?id=${encodeURIComponent(evaluationId)}`,
-      method: 'GET',
-      mockFallback: () => mockEvaluations.find((e) => e.id === evaluationId) || mockEvaluations[0]
+      method: 'GET'
     });
   }
 };
-

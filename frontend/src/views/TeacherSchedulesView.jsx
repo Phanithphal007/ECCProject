@@ -17,7 +17,9 @@ import {
   Trash2,
   UserPlus,
   BookOpen,
-  LayoutGrid
+  LayoutGrid,
+  RotateCw,
+  Power
 } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 import { StatisticCard } from '../components/ui/StatisticCard';
@@ -31,6 +33,7 @@ import { TeacherScheduleDetailModal } from '../components/schedules/TeacherSched
 import { SessionDetailModal } from '../components/schedules/SessionDetailModal';
 import { PeriodModal } from '../components/schedules/PeriodModal';
 import { AssignPeriodTeachersModal } from '../components/schedules/AssignPeriodTeachersModal';
+import { AssignPeriodClassesModal } from '../components/schedules/AssignPeriodClassesModal';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { WEEKDAYS, expandDays, isClassActiveInPeriod, getPeriodStats, findScheduleConflicts } from '../utils/scheduleUtils';
 import { formatScheduleDays, formatScheduleTime } from '../utils/formatters';
@@ -47,6 +50,9 @@ export const TeacherSchedulesView = () => {
     periodTeachers = [],
     deleteTeachingPeriod,
     removeTeacherFromPeriod,
+    removeClassFromPeriod,
+    togglePeriodStatus,
+    reloadTeachingPeriods,
     scheduleFilterTeacherId,
     setScheduleFilterTeacherId,
     addToast
@@ -68,6 +74,7 @@ export const TeacherSchedulesView = () => {
   // Periods Tab Search and Status filter
   const [periodSearchQuery, setPeriodSearchQuery] = useState('');
   const [periodStatusFilter, setPeriodStatusFilter] = useState('ALL');
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Modal states for Teaching Periods
   const [isPeriodModalOpen, setIsPeriodModalOpen] = useState(false);
@@ -76,7 +83,12 @@ export const TeacherSchedulesView = () => {
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [selectedPeriodForAssign, setSelectedPeriodForAssign] = useState(null);
 
+  const [isAssignClassesModalOpen, setIsAssignClassesModalOpen] = useState(false);
+  const [selectedPeriodForAssignClasses, setSelectedPeriodForAssignClasses] = useState(null);
+
   const [periodToDelete, setPeriodToDelete] = useState(null);
+  const [teacherToRemove, setTeacherToRemove] = useState(null);
+  const [classToRemove, setClassToRemove] = useState(null);
 
   // Modal states for Schedules / Availability
   const [isAvailabilityOpen, setIsAvailabilityOpen] = useState(false);
@@ -108,9 +120,17 @@ export const TeacherSchedulesView = () => {
 
   // Distinct count of assigned teachers in teaching periods
   const assignedTeachersCount = useMemo(() => {
-    const set = new Set(periodTeachers.map((pt) => pt.teacherId));
+    const set = new Set();
+    teachingPeriods.forEach((p) => {
+      if (Array.isArray(p.assignedTeachers)) {
+        p.assignedTeachers.forEach((t) => set.add(t.id));
+      }
+    });
+    periodTeachers.forEach((pt) => {
+      if (pt.status === 'Active' && pt.teacherId) set.add(pt.teacherId);
+    });
     return set.size;
-  }, [periodTeachers]);
+  }, [teachingPeriods, periodTeachers]);
 
   // Available teachers (those with active configured availability or active status)
   const availableTeachersCount = useMemo(() => {
@@ -245,15 +265,60 @@ export const TeacherSchedulesView = () => {
     setIsAssignModalOpen(true);
   };
 
+  const handleOpenAssignClassesModal = (period) => {
+    setSelectedPeriodForAssignClasses(period);
+    setIsAssignClassesModalOpen(true);
+  };
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    try {
+      await reloadTeachingPeriods();
+      addToast({
+        type: 'success',
+        title: t('common.refreshed', 'Refreshed'),
+        message: t('schedules.refreshed_from_db', 'Teaching periods reloaded from live database.')
+      });
+    } catch {
+      // Error handled in AppContext
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  const handleConfirmRemoveTeacher = async () => {
+    if (!teacherToRemove) return;
+    try {
+      await removeTeacherFromPeriod(teacherToRemove.period.id, teacherToRemove.teacher.id);
+    } finally {
+      setTeacherToRemove(null);
+    }
+  };
+
+  const handleConfirmRemoveClass = async () => {
+    if (!classToRemove) return;
+    try {
+      await removeClassFromPeriod(classToRemove.period.id, classToRemove.classItem.id);
+    } finally {
+      setClassToRemove(null);
+    }
+  };
+
+  const handleTogglePeriodStatus = async (period) => {
+    const newStatus = period.status === 'Active' ? 'Inactive' : 'Active';
+    await togglePeriodStatus(period.id, newStatus);
+  };
+
   const handleDeletePeriodClick = (period) => {
     const meta = periodMeta[period.id];
-    if (meta && meta.activeClasses.length > 0) {
+    const classCount = (period.classes && period.classes.length > 0) ? period.classes.length : (meta?.activeClasses?.length || 0);
+    if (classCount > 0) {
       addToast({
         type: 'error',
         title: t('schedules.cannot_delete_period', 'Cannot Delete Period'),
         message: t(
           'schedules.period_has_active_classes',
-          'This period cannot be deleted because it has active scheduled classes. Please reassign or archive those classes first.'
+          'This period cannot be deleted because active class(es) are currently assigned to it. Please unassign those classes first.'
         )
       });
       return;
@@ -284,7 +349,18 @@ export const TeacherSchedulesView = () => {
         title={t('schedules.title', 'Teacher Schedules')}
         subtitle={t('schedules.subtitle', 'Manage teaching periods, teacher availability, and class timetables.')}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            className="px-3 py-2 rounded-lg border border-slate-200 dark:border-[#29364D] bg-white dark:bg-[#1E293B] text-slate-700 dark:text-[#CBD5E1] hover:bg-slate-50 dark:hover:bg-[#29364D] text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+            title={t('common.refresh', 'Refresh live database data')}
+          >
+            <RotateCw size={13} className={isRefreshing ? 'animate-spin text-indigo-600' : 'text-slate-500'} />
+            <span className="hidden sm:inline">{t('common.refresh', 'Refresh')}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => handleOpenAvailabilityModal(null)}
@@ -516,37 +592,49 @@ export const TeacherSchedulesView = () => {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4.5">
               {filteredTeachingPeriods.map((period) => {
                 const meta = periodMeta[period.id] || { assignedTeachers: [], activeClasses: [], durationStr: '' };
-                const assignedTeachers = meta.assignedTeachers;
-                const activeClasses = meta.activeClasses;
+                const assignedTeachers = (period.assignedTeachers && period.assignedTeachers.length > 0)
+                  ? period.assignedTeachers
+                  : meta.assignedTeachers;
+                const activeClasses = (period.classes && period.classes.length > 0)
+                  ? period.classes
+                  : meta.activeClasses;
 
                 return (
                   <div
                     key={period.id}
-                    className="rounded-xl border border-slate-200 dark:border-[#29364D] bg-white dark:bg-[#151F32] shadow-xs flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-600 transition-all overflow-hidden"
+                    className={`rounded-2xl border bg-white dark:bg-[#151F32] shadow-xs flex flex-col justify-between transition-all overflow-hidden ${
+                      period.status === 'Active'
+                        ? 'border-slate-200 dark:border-[#29364D] hover:border-indigo-300 dark:hover:border-indigo-800'
+                        : 'border-slate-200/60 dark:border-[#29364D]/60 bg-slate-50/50 dark:bg-[#121926]/50 opacity-90'
+                    }`}
                   >
                     {/* Period Card Top Header */}
-                    <div className="p-4 border-b border-slate-100 dark:border-[#29364D]">
+                    <div className="p-4 border-b border-slate-100 dark:border-[#29364D] bg-gradient-to-r from-transparent via-transparent to-slate-50/40 dark:to-slate-800/20">
                       <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h3 className="font-bold text-sm text-slate-900 dark:text-[#F8FAFC]">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-bold text-sm text-slate-900 dark:text-[#F8FAFC] truncate">
                               {period.name}
                             </h3>
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                            <button
+                              type="button"
+                              onClick={() => handleTogglePeriodStatus(period)}
+                              title={period.status === 'Active' ? t('schedules.deactivate_period', 'Click to Deactivate') : t('schedules.activate_period', 'Click to Activate')}
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
                                 period.status === 'Active'
-                                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-                                  : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20'
+                                  : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-300 dark:hover:bg-slate-700'
                               }`}
                             >
-                              {period.status || 'Active'}
-                            </span>
+                              <Power size={10} />
+                              <span>{period.status || 'Active'}</span>
+                            </button>
                           </div>
                           {period.description && (
-                            <p className="text-xs text-slate-500 dark:text-[#94A3B8] mt-1 leading-relaxed">
+                            <p className="text-xs text-slate-500 dark:text-[#94A3B8] mt-1 line-clamp-2 leading-relaxed">
                               {period.description}
                             </p>
                           )}
@@ -554,7 +642,7 @@ export const TeacherSchedulesView = () => {
 
                         {/* Timing badge */}
                         <div className="text-right shrink-0">
-                          <div className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/60 dark:border-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-xs font-bold flex items-center gap-1.5">
+                          <div className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/60 dark:border-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
                             <Clock size={13} className="text-indigo-600 dark:text-indigo-400" />
                             <span>{formatScheduleTime(period.startTime, period.endTime)}</span>
                           </div>
@@ -568,7 +656,7 @@ export const TeacherSchedulesView = () => {
 
                       {/* Days of Week */}
                       <div className="mt-3 flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
-                        <Calendar size={13} className="text-slate-400" />
+                        <Calendar size={13} className="text-slate-400 shrink-0" />
                         <span className="font-semibold text-slate-700 dark:text-[#CBD5E1]">
                           {t('schedules.teaching_days', 'Teaching Days')}:
                         </span>
@@ -579,8 +667,8 @@ export const TeacherSchedulesView = () => {
                     </div>
 
                     {/* Period Card Middle: Assigned Teachers & Scheduled Classes */}
-                    <div className="p-4 space-y-3.5 flex-1">
-                      {/* Assigned Teachers Section */}
+                    <div className="p-4 space-y-4 flex-1">
+                      {/* 1. Assigned Teachers Section */}
                       <div>
                         <div className="flex items-center justify-between mb-2">
                           <span className="text-xs font-semibold text-slate-700 dark:text-[#CBD5E1] flex items-center gap-1.5">
@@ -594,7 +682,7 @@ export const TeacherSchedulesView = () => {
                           <button
                             type="button"
                             onClick={() => handleOpenAssignTeachersModal(period)}
-                            className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 flex items-center gap-1 cursor-pointer"
+                            className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 flex items-center gap-1 cursor-pointer transition-colors"
                           >
                             <UserPlus size={13} />
                             <span>{t('schedules.assign_teachers', 'Assign Teachers')}</span>
@@ -602,32 +690,40 @@ export const TeacherSchedulesView = () => {
                         </div>
 
                         {assignedTeachers.length === 0 ? (
-                          <div className="p-2.5 rounded-lg border border-dashed border-slate-200 dark:border-[#29364D] text-center text-xs text-slate-400">
-                            {t('schedules.no_teachers_assigned', 'No instructors assigned yet.')}
+                          <div className="p-3 rounded-xl border border-dashed border-slate-200 dark:border-[#29364D] text-center text-xs text-slate-400 space-y-1">
+                            <p>{t('schedules.no_teachers_assigned', 'No instructors assigned yet.')}</p>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenAssignTeachersModal(period)}
+                              className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <Plus size={12} />
+                              <span>{t('schedules.assign_teachers', 'Assign Teachers')}</span>
+                            </button>
                           </div>
                         ) : (
                           <div className="flex flex-wrap gap-2">
                             {assignedTeachers.map((tch) => (
                               <div
                                 key={tch.id}
-                                className="group relative flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-lg border border-slate-200 dark:border-[#29364D] bg-slate-50 dark:bg-[#1E293B] text-slate-800 dark:text-[#F8FAFC] text-xs"
+                                className="group relative flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-lg border border-slate-200 dark:border-[#29364D] bg-slate-50 dark:bg-[#1E293B] text-slate-800 dark:text-[#F8FAFC] text-xs hover:border-slate-300 dark:hover:border-slate-600 transition-colors"
                               >
                                 <img
                                   src={tch.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=80&auto=format&fit=crop&q=80'}
                                   alt={tch.name}
                                   className="w-5 h-5 rounded-full object-cover shrink-0"
                                 />
-                                <span className="font-medium text-[11px] truncate max-w-[120px]">
+                                <span className="font-medium text-[11px] truncate max-w-[130px]">
                                   {tch.name}
                                 </span>
                                 <button
                                   type="button"
-                                  title={t('common.remove', 'Remove')}
-                                  onClick={async (e) => {
+                                  title={t('common.remove', 'Remove from period')}
+                                  onClick={(e) => {
                                     e.stopPropagation();
-                                    await removeTeacherFromPeriod(period.id, tch.id);
+                                    setTeacherToRemove({ period, teacher: tch });
                                   }}
-                                  className="text-slate-400 hover:text-rose-500 opacity-60 hover:opacity-100 transition-opacity ml-0.5"
+                                  className="text-slate-400 hover:text-rose-500 opacity-60 hover:opacity-100 transition-opacity ml-0.5 p-0.5 cursor-pointer"
                                 >
                                   ×
                                 </button>
@@ -637,51 +733,71 @@ export const TeacherSchedulesView = () => {
                         )}
                       </div>
 
-                      {/* Scheduled Classes Section */}
-                      <div className="pt-2 border-t border-slate-100 dark:border-[#29364D]">
-                        <div className="flex items-center justify-between text-xs mb-1.5">
+                      {/* 2. Scheduled Classes Section */}
+                      <div className="pt-3 border-t border-slate-100 dark:border-[#29364D]">
+                        <div className="flex items-center justify-between text-xs mb-2">
                           <span className="font-semibold text-slate-700 dark:text-[#CBD5E1] flex items-center gap-1.5">
                             <BookOpen size={14} className="text-emerald-500" />
                             <span>{t('schedules.scheduled_classes', 'Scheduled Classes')}</span>
+                            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold">
+                              {activeClasses.length}
+                            </span>
                           </span>
-                          <span className="font-bold text-slate-900 dark:text-[#F8FAFC]">
-                            {activeClasses.length}
-                          </span>
+
+                          <button
+                            type="button"
+                            onClick={() => handleOpenAssignClassesModal(period)}
+                            className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 flex items-center gap-1 cursor-pointer transition-colors"
+                          >
+                            <Plus size={13} />
+                            <span>{t('schedules.assign_classes', 'Assign Classes')}</span>
+                          </button>
                         </div>
 
                         {activeClasses.length === 0 ? (
-                          <div className="py-2 space-y-1.5">
-                            <p className="text-[11px] text-slate-400 italic">
+                          <div className="p-3 rounded-xl border border-dashed border-slate-200 dark:border-[#29364D] text-center text-xs text-slate-400 space-y-1">
+                            <p className="italic">
                               {t('schedules.no_classes_assigned_to_period', 'No classes assigned to this period yet.')}
                             </p>
                             <button
                               type="button"
-                              onClick={() => handleOpenScheduleModal({ periodId: period.id }, null)}
-                              className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 inline-flex items-center gap-1 cursor-pointer"
+                              onClick={() => handleOpenAssignClassesModal(period)}
+                              className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 inline-flex items-center gap-1 cursor-pointer"
                             >
                               <Plus size={12} />
-                              <span>{t('schedules.assign_teacher_and_schedule', 'Assign Teacher & Schedule')}</span>
+                              <span>{t('schedules.assign_classes', 'Assign Classes')}</span>
                             </button>
                           </div>
                         ) : (
-                          <div className="space-y-1.5">
+                          <div className="space-y-2">
                             <div className="flex flex-wrap gap-1.5">
-                              {activeClasses.slice(0, 3).map((cls) => (
-                                <span
+                              {activeClasses.map((cls) => (
+                                <div
                                   key={cls.id}
-                                  className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 dark:bg-[#1E293B] text-slate-700 dark:text-slate-300 border border-slate-200/60 dark:border-[#29364D]"
+                                  className="group relative flex items-center gap-1.5 pl-2 pr-1.5 py-1 rounded-lg border border-slate-200 dark:border-[#29364D] bg-slate-50 dark:bg-[#1E293B] text-slate-800 dark:text-[#F8FAFC] text-[11px] hover:border-slate-300 dark:hover:border-slate-600 transition-colors"
                                 >
-                                  {cls.name}
-                                </span>
+                                  <span className="font-semibold text-slate-900 dark:text-[#F8FAFC] truncate max-w-[150px]" title={cls.name}>
+                                    {cls.name}
+                                  </span>
+                                  {cls.code && (
+                                    <span className="text-[10px] text-slate-400 font-mono">({cls.code})</span>
+                                  )}
+                                  <button
+                                    type="button"
+                                    title={t('schedules.unassign_class', 'Unassign Class from Period')}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setClassToRemove({ period, classItem: cls });
+                                    }}
+                                    className="text-slate-400 hover:text-rose-500 opacity-60 hover:opacity-100 transition-opacity ml-1 p-0.5 cursor-pointer"
+                                  >
+                                    ×
+                                  </button>
+                                </div>
                               ))}
-                              {activeClasses.length > 3 && (
-                                <span className="text-[10px] text-slate-400 self-center">
-                                  +{activeClasses.length - 3} {t('common.more', 'more')}
-                                </span>
-                              )}
                             </div>
                             <span className="text-[10px] text-slate-400 font-medium block">
-                              {meta.sessionsCount} {t('schedules.weekly_sessions', 'weekly sessions')}
+                              {meta.sessionsCount || activeClasses.length * 5} {t('schedules.weekly_sessions', 'weekly sessions')}
                             </span>
                           </div>
                         )}
@@ -689,15 +805,26 @@ export const TeacherSchedulesView = () => {
                     </div>
 
                     {/* Period Card Actions Footer */}
-                    <div className="p-3 bg-slate-50/70 dark:bg-[#1E293B]/70 border-t border-slate-100 dark:border-[#29364D] flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenAssignTeachersModal(period)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-                      >
-                        <UserPlus size={13} />
-                        <span>{t('schedules.assign_teachers', 'Assign Teachers')}</span>
-                      </button>
+                    <div className="p-3 bg-slate-50/70 dark:bg-[#1E293B]/70 border-t border-slate-100 dark:border-[#29364D] flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenAssignTeachersModal(period)}
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs flex items-center gap-1 transition-colors cursor-pointer"
+                        >
+                          <UserPlus size={13} />
+                          <span>{t('schedules.assign_teachers', 'Assign Teachers')}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleOpenAssignClassesModal(period)}
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 bg-emerald-50/60 dark:bg-emerald-950/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors flex items-center gap-1 cursor-pointer"
+                        >
+                          <Plus size={13} />
+                          <span>{t('schedules.assign_classes', 'Assign Classes')}</span>
+                        </button>
+                      </div>
 
                       <div className="flex items-center gap-1.5">
                         <button
@@ -959,7 +1086,14 @@ export const TeacherSchedulesView = () => {
         period={selectedPeriodForAssign}
       />
 
-      {/* 3. Confirm Delete Period Dialog */}
+      {/* 2b. Assign Classes to Period Modal */}
+      <AssignPeriodClassesModal
+        isOpen={isAssignClassesModalOpen}
+        onClose={() => setIsAssignClassesModalOpen(false)}
+        period={selectedPeriodForAssignClasses}
+      />
+
+      {/* 3a. Confirm Delete Period Dialog */}
       <ConfirmDialog
         isOpen={Boolean(periodToDelete)}
         onClose={() => setPeriodToDelete(null)}
@@ -970,6 +1104,36 @@ export const TeacherSchedulesView = () => {
           'Are you sure you want to delete this teaching period? This will remove teacher assignments for this period.'
         )}
         confirmLabel={t('common.delete', 'Delete')}
+        confirmVariant="danger"
+      />
+
+      {/* 3b. Confirm Remove Teacher from Period Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(teacherToRemove)}
+        onClose={() => setTeacherToRemove(null)}
+        onConfirm={handleConfirmRemoveTeacher}
+        title={t('schedules.confirm_remove_teacher_title', 'Remove Teacher from Period')}
+        description={
+          teacherToRemove
+            ? `${t('schedules.confirm_remove_teacher_desc', 'Are you sure you want to unassign')} ${teacherToRemove.teacher.name} ${t('schedules.from_period', 'from')} ${teacherToRemove.period.name}?`
+            : ''
+        }
+        confirmLabel={t('common.remove', 'Remove')}
+        confirmVariant="danger"
+      />
+
+      {/* 3c. Confirm Unassign Class from Period Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(classToRemove)}
+        onClose={() => setClassToRemove(null)}
+        onConfirm={handleConfirmRemoveClass}
+        title={t('schedules.confirm_remove_class_title', 'Unassign Class from Period')}
+        description={
+          classToRemove
+            ? `${t('schedules.confirm_remove_class_desc', 'Are you sure you want to unassign')} ${classToRemove.classItem.name} ${classToRemove.classItem.code ? `(${classToRemove.classItem.code})` : ''} ${t('schedules.from_period', 'from')} ${classToRemove.period.name}?`
+            : ''
+        }
+        confirmLabel={t('schedules.unassign', 'Unassign')}
         confirmVariant="danger"
       />
 

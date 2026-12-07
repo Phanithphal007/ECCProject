@@ -40,18 +40,26 @@ export const StudentPortalView = () => {
     invoices = [], 
     announcements = [], 
     portalHomework = [],
+    currentUser,
     submitStudentHomework,
     addToast 
   } = useApp();
 
-  // Student is strictly Dara Sok STU-1020
+  // Student is strictly Dara Sok STU-1020 or authenticated student
   const student = useMemo(() => {
+    if (currentUser && currentUser.role === 'student') {
+      const found = students.find((s) => s.id === currentUser.id || s.id === currentUser.student_id || s.student_id === currentUser.student_id);
+      if (found) return found;
+    }
     return students.find((s) => s.id === 'STU-1020') || students[0];
-  }, [students]);
+  }, [currentUser, students]);
 
   // Student's enrolled classes
   const myClasses = useMemo(() => {
     if (!student) return [];
+    if (student.classes && Array.isArray(student.classes) && student.classes.length > 0) {
+      return student.classes;
+    }
     return classes.filter(
       (c) => c.enrolledStudentIds?.includes(student.id) || c.id === 'CLS-G1-ALP' || c.name === student.className
     );
@@ -60,6 +68,9 @@ export const StudentPortalView = () => {
   // Student's personal attendance history
   const myAttendance = useMemo(() => {
     if (!student) return [];
+    if (student.attendance && Array.isArray(student.attendance) && student.attendance.length > 0) {
+      return student.attendance;
+    }
     const records = attendanceRecords.filter((r) => r.studentId === student.id);
     if (records.length > 0) return records;
     return [
@@ -81,8 +92,11 @@ export const StudentPortalView = () => {
 
   // Student's personal homework tasks
   const myHomework = useMemo(() => {
-    return portalHomework.filter((h) => h.studentId === 'STU-1020');
-  }, [portalHomework]);
+    if (student?.homework && Array.isArray(student.homework) && student.homework.length > 0) {
+      return student.homework;
+    }
+    return portalHomework.filter((h) => h.studentId === student?.id || !h.studentId || h.grade === student?.grade);
+  }, [student, portalHomework]);
 
   // Student announcements
   const studentAnnouncements = useMemo(() => {
@@ -804,10 +818,14 @@ export const StudentPortalView = () => {
             <div className="w-full max-w-[850px] shadow-lg rounded-xl overflow-hidden bg-white">
               <EccEvaluationReport
                 student={student}
-                academicYear="២០២៦- ២០២៧"
-                courseLevel={student.gradeKhmer || "សន្ទនាសម្រាប់បឋមទូទៅ"}
-                termName="វគ្គទី ៤ បញ្ចប់វគ្គសិក្សា"
-                reportDate="07/09/2026"
+                academicYear={student.scores?.[0]?.academicYear || "២០២៦- ២០២៧"}
+                courseLevel={student.scores?.[0]?.course || student.gradeKhmer || "សន្ទនាសម្រាប់បឋមទូទៅ"}
+                termName={student.scores?.[0]?.periodNameKhmer || "វគ្គទី ៤ ប្រឡងឆមាស ២០២៦"}
+                reportDate={student.scores?.[0]?.dateRecorded || "07/09/2026"}
+                evaluationData={student.scores?.[0]?.criteria}
+                teacherComments={student.scores?.[0]?.teacherRemarksKhmer}
+                foreignTeacherComments={student.scores?.[0]?.teacherRemarks}
+                localTeacherName={student.scores?.[0]?.teacher || "Teacher Sophea Heng"}
                 mode="screen"
               />
             </div>

@@ -26,7 +26,9 @@ import {
   FileText,
   UserCheck2,
   Download,
-  Award
+  Award,
+  CreditCard,
+  Receipt
 } from 'lucide-react';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -111,6 +113,21 @@ export const ClassStudentsView = () => {
     if (!currentClass || !Array.isArray(currentClass.enrolledStudentIds)) return [];
     return students.filter((s) => currentClass.enrolledStudentIds.includes(s.id));
   }, [currentClass, students]);
+
+  // Live class scores state
+  const [classScores, setClassScores] = useState([]);
+
+  useEffect(() => {
+    let isMounted = true;
+    if (currentClass?.id) {
+      scoreService.getClassScoresSummary(currentClass.id)
+        .then((scores) => {
+          if (isMounted) setClassScores(scores);
+        })
+        .catch((err) => console.warn('Could not load class scores:', err));
+    }
+    return () => { isMounted = false; };
+  }, [currentClass?.id, students]);
 
   // Real database-calculated statistics
   const stats = useMemo(() => {
@@ -728,7 +745,7 @@ export const ClassStudentsView = () => {
                       {/* Score Indicator */}
                       <td className="py-3 px-3">
                         {(() => {
-                          const summary = scoreService.getStudentScoresSummary(student.id, currentClass?.id);
+                          const summary = scoreService.getStudentScoresSummary(student.id, currentClass?.id, classScores, student);
                           if (!summary.hasScore) {
                             return (
                               <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 dark:bg-[#1E293B] text-slate-500 dark:text-slate-400 border border-slate-200/60 dark:border-[#29364D]">
@@ -808,6 +825,24 @@ export const ClassStudentsView = () => {
                             className="p-1.5 rounded-lg text-slate-400 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors cursor-pointer"
                           >
                             <FileText size={15} />
+                          </button>
+
+                          {/* 5. RECORD PAYMENT (OPENS DEDICATED FULL-PAGE RECORD PAYMENT) */}
+                          <button
+                            onClick={() => navigate(`/admin/students/${student.id}/payments?classId=${currentClass.id}`)}
+                            title={t('financials.record_payment', 'Record Payment')}
+                            className="p-1.5 rounded-lg text-slate-400 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition-colors cursor-pointer"
+                          >
+                            <CreditCard size={15} />
+                          </button>
+
+                          {/* 6. VIEW RECEIPTS (OPENS DEDICATED RECORD PAYMENT HISTORY SECTION) */}
+                          <button
+                            onClick={() => navigate(`/admin/students/${student.id}/payments?classId=${currentClass.id}&section=history`)}
+                            title={t('financials.view_receipts', 'View Receipts')}
+                            className="p-1.5 rounded-lg text-slate-400 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/50 transition-colors cursor-pointer"
+                          >
+                            <Receipt size={15} />
                           </button>
 
                           {/* 5. REMOVE FROM COHORT (UNENROLL ONLY) */}
@@ -921,7 +956,7 @@ export const ClassStudentsView = () => {
                         {t('classes.col_scores', 'Score / Grade')}
                       </span>
                       {(() => {
-                        const summary = scoreService.getStudentScoresSummary(student.id, currentClass?.id);
+                        const summary = scoreService.getStudentScoresSummary(student.id, currentClass?.id, classScores, student);
                         if (!summary.hasScore) {
                           return (
                             <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 dark:bg-[#1E293B] text-slate-500 dark:text-slate-400 border border-slate-200/60 dark:border-[#29364D] mt-0.5">
@@ -997,6 +1032,22 @@ export const ClassStudentsView = () => {
                     >
                       <FileText size={15} />
                       <span>{t('classes.student_report', 'Report')}</span>
+                    </button>
+
+                    <button
+                      onClick={() => navigate(`/admin/students/${student.id}/payments?classId=${currentClass.id}`)}
+                      className="min-h-[44px] px-3 py-2 rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-98 transition-transform cursor-pointer"
+                    >
+                      <CreditCard size={15} />
+                      <span>{t('financials.record_payment', 'Record Payment')}</span>
+                    </button>
+
+                    <button
+                      onClick={() => navigate(`/admin/students/${student.id}/payments?classId=${currentClass.id}&section=history`)}
+                      className="min-h-[44px] px-3 py-2 rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/50 dark:bg-amber-950/20 text-amber-700 dark:text-amber-400 font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-98 transition-transform cursor-pointer"
+                    >
+                      <Receipt size={15} />
+                      <span>{t('financials.view_receipts', 'View Receipts')}</span>
                     </button>
 
                     <button

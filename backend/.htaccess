@@ -1,0 +1,39 @@
+# =============================================================================
+# ECC EduManage — Backend Apache Configuration (.htaccess)
+# Production Shared Hosting (InfinityFree) & Local XAMPP Compatible
+# =============================================================================
+
+# Disable directory browsing
+Options -Indexes
+
+# Set default character encoding
+AddDefaultCharset UTF-8
+
+# Protect sensitive files and directories
+<FilesMatch "^(credentials.*|app_error.*|\.env.*|.*\.sql)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Enable URL Rewriting
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Official Apache 2.4+ directive to pass Authorization Header to FastCGI/PHP-FPM
+    CGIPassAuth On
+
+    # Pass Authorization Header to PHP across all environments (Apache / FastCGI / PHP-FPM / XAMPP)
+    RewriteCond %{HTTP:Authorization} .+
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+    RewriteCond %{HTTP:Authorization} .+
+    RewriteRule .* - [E=REDIRECT_HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Allow direct access to physically existing files or directories
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Route all other API requests through index.php
+    RewriteRule ^(.*)$ index.php [QSA,L]
+</IfModule>
+

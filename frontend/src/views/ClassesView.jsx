@@ -557,7 +557,7 @@ export const ClassesView = () => {
                           type="button"
                           onClick={() => handleTrackAttendance(cls.id)}
                           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer shrink-0"
-                          title={`Track Attendance (Window open until ${attStatus.schedule?.windowEndStr})`}
+                          title={attStatus.tooltip || `Track Attendance (Window open until ${attStatus.schedule?.endTime})`}
                         >
                           <ClipboardCheck size={14} />
                           <span>{t('attendance.track_attendance')}</span>
@@ -566,7 +566,7 @@ export const ClassesView = () => {
                         <div className="inline-flex items-center gap-1 shrink-0">
                           <span
                             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-semibold"
-                            title={`Attendance recorded today by ${attStatus.recordedBy || 'Teacher'}`}
+                            title={attStatus.tooltip || `Attendance recorded today by ${attStatus.recordedBy || 'Teacher'}`}
                           >
                             <CheckCircle2 size={14} className="text-[#4338CA] dark:text-indigo-400" />
                             <span>Recorded</span>
@@ -575,44 +575,52 @@ export const ClassesView = () => {
                             type="button"
                             onClick={() => handleTrackAttendance(cls.id)}
                             className="p-1.5 rounded-lg text-[#4338CA] dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors cursor-pointer"
-                            title="View or edit today's recorded attendance"
-                            aria-label="View or edit today's recorded attendance"
+                            title="View recorded attendance"
+                            aria-label="View recorded attendance"
                           >
                             <Eye size={13} />
                           </button>
                         </div>
                       ) : attStatus.status === 'NOT_STARTED' ? (
-                        <span
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1E293B] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-[#29364D] text-xs font-semibold shrink-0 cursor-default"
-                          title={`Class starts at ${attStatus.schedule?.startTime}. Attendance opens then.`}
+                        <button
+                          type="button"
+                          disabled
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1E293B] text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-[#29364D] text-xs font-semibold shrink-0 cursor-not-allowed opacity-80"
+                          title={attStatus.tooltip || `Class starts at ${attStatus.schedule?.startTime}. Attendance opens then.`}
                         >
                           <Clock size={13} />
-                          <span>Not Started</span>
-                        </span>
+                          <span>Not Yet Open</span>
+                        </button>
                       ) : attStatus.status === 'EXPIRED' ? (
-                        <span
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1E293B] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-[#29364D] text-xs font-semibold shrink-0 cursor-default"
-                          title={`Attendance window closed at ${attStatus.schedule?.windowEndStr}`}
+                        <button
+                          type="button"
+                          disabled
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/40 text-xs font-semibold shrink-0 cursor-not-allowed opacity-85"
+                          title={attStatus.tooltip || `Attendance window closed at ${attStatus.schedule?.endTime}. Allowed: ${attStatus.schedule?.startTime} – ${attStatus.schedule?.endTime}`}
                         >
                           <Lock size={13} />
-                          <span>Closed</span>
-                        </span>
+                          <span>Window Closed</span>
+                        </button>
                       ) : (
-                        <span
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#1E293B]/60 text-slate-400 dark:text-slate-500 border border-slate-200/60 dark:border-[#29364D]/60 text-xs font-semibold shrink-0 cursor-default"
-                          title={`No scheduled session today (${attStatus.schedule?.weekday || 'today'})`}
+                        <button
+                          type="button"
+                          disabled
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1E293B] text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-[#29364D] text-xs font-semibold shrink-0 cursor-not-allowed opacity-80"
+                          title={attStatus.tooltip || `No scheduled session today (${attStatus.schedule?.days || 'Non-teaching day'})`}
                         >
                           <CalendarOff size={13} />
-                          <span>No Class</span>
-                        </span>
+                          <span>No Class Scheduled</span>
+                        </button>
                       )}
 
                       {/* Schedule status subtext / Closing time label pill (when applicable) */}
-                      {attStatus.subtext && (attStatus.status === 'AVAILABLE' || attStatus.status === 'EXPIRED') && (
+                      {attStatus.subtext && (
                         <span
                           className={`text-[10px] px-2 py-0.5 rounded-md font-semibold shrink-0 ${
                             attStatus.status === 'AVAILABLE'
                               ? 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300'
+                              : attStatus.status === 'EXPIRED'
+                              ? 'text-rose-700 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200/60 dark:border-rose-900/40'
                               : 'text-slate-500 bg-slate-100 dark:bg-[#1E293B] dark:text-slate-400'
                           }`}
                         >
@@ -774,7 +782,7 @@ export const ClassesView = () => {
                                 type="button"
                                 onClick={() => handleTrackAttendance(cls.id)}
                                 className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs transition-colors cursor-pointer shrink-0 shadow-2xs"
-                                title={`Track Attendance (Window open until ${attStatus.schedule?.windowEndStr})`}
+                                title={attStatus.tooltip || `Track Attendance (Window open until ${attStatus.schedule?.endTime})`}
                               >
                                 <ClipboardCheck size={12} />
                                 <span>{t('attendance.track_attendance')}</span>
@@ -783,7 +791,7 @@ export const ClassesView = () => {
                               <div className="inline-flex items-center gap-1 shrink-0">
                                 <span
                                   className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-[11px] font-semibold"
-                                  title={`Attendance recorded today by ${attStatus.recordedBy || 'Teacher'}`}
+                                  title={attStatus.tooltip || `Attendance recorded today by ${attStatus.recordedBy || 'Teacher'}`}
                                 >
                                   <CheckCircle2 size={12} className="text-[#4338CA] dark:text-indigo-400" />
                                   <span>Recorded</span>
@@ -792,36 +800,42 @@ export const ClassesView = () => {
                                   type="button"
                                   onClick={() => handleTrackAttendance(cls.id)}
                                   className="p-1 rounded-md text-[#4338CA] dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors cursor-pointer"
-                                  title="View or edit recorded attendance"
-                                  aria-label="View or edit recorded attendance"
+                                  title="View recorded attendance"
+                                  aria-label="View recorded attendance"
                                 >
                                   <Eye size={12} />
                                 </button>
                               </div>
                             ) : attStatus.status === 'NOT_STARTED' ? (
-                              <span
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-slate-100 dark:bg-[#1E293B] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-[#29364D] text-[11px] font-semibold shrink-0 cursor-default"
-                                title={`Available at ${attStatus.schedule?.startTime}`}
+                              <button
+                                type="button"
+                                disabled
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-slate-100 dark:bg-[#1E293B] text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-[#29364D] text-[11px] font-semibold shrink-0 cursor-not-allowed opacity-80"
+                                title={attStatus.tooltip || `Available at ${attStatus.schedule?.startTime}`}
                               >
                                 <Clock size={11} />
-                                <span>Not Started</span>
-                              </span>
+                                <span>Not Yet Open</span>
+                              </button>
                             ) : attStatus.status === 'EXPIRED' ? (
-                              <span
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-slate-100 dark:bg-[#1E293B] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-[#29364D] text-[11px] font-semibold shrink-0 cursor-default"
-                                title={`Closed at ${attStatus.schedule?.windowEndStr}`}
+                              <button
+                                type="button"
+                                disabled
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/40 text-[11px] font-semibold shrink-0 cursor-not-allowed opacity-85"
+                                title={attStatus.tooltip || `Closed at ${attStatus.schedule?.endTime}. Scheduled: ${attStatus.schedule?.startTime} – ${attStatus.schedule?.endTime}`}
                               >
                                 <Lock size={11} />
-                                <span>Closed</span>
-                              </span>
+                                <span>Window Closed</span>
+                              </button>
                             ) : (
-                              <span
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-slate-50 dark:bg-[#1E293B]/60 text-slate-400 dark:text-slate-500 border border-slate-200/60 dark:border-[#29364D]/60 text-[11px] font-semibold shrink-0 cursor-default"
-                                title="No scheduled session today"
+                              <button
+                                type="button"
+                                disabled
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-slate-100 dark:bg-[#1E293B] text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-[#29364D] text-[11px] font-semibold shrink-0 cursor-not-allowed opacity-80"
+                                title={attStatus.tooltip || `No scheduled session today (${attStatus.schedule?.days || 'Non-teaching day'})`}
                               >
                                 <CalendarOff size={11} />
-                                <span>No Class</span>
-                              </span>
+                                <span>No Class Scheduled</span>
+                              </button>
                             )}
 
                             {/* 3. Secondary Action Icons: Unified compact group */}

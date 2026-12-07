@@ -1,5 +1,4 @@
 import { apiClient } from './apiClient';
-import { mockUsers } from '../mock/users';
 
 const STORAGE_KEY_USER = 'ecc_auth_user';
 const STORAGE_KEY_TOKEN = 'ecc_auth_token';
@@ -9,68 +8,54 @@ export const authService = {
    * Login with email/phone & password
    */
   async login(credentials) {
-    const { identifier, password } = credentials;
-
-    return apiClient.request({
+    const res = await apiClient.request({
       endpoint: '/auth/login.php',
       method: 'POST',
-      data: credentials,
-      mockFallback: () => {
-        const cleanId = (identifier || '').trim().toLowerCase();
-        const user = mockUsers.find(
-          (u) =>
-            u.email.toLowerCase() === cleanId ||
-            u.phone.replace(/[\s-]/g, '') === cleanId.replace(/[\s-]/g, '') ||
-            (u.studentId && u.studentId.toLowerCase() === cleanId)
-        );
-
-        if (!user) {
-          throw new Error('User not found. Please check your email or phone number.');
-        }
-
-        // Check password (in mock mode, password can be demo password or role name)
-        if (password && password !== user.password && password !== '123456' && password !== 'password') {
-          throw new Error('Incorrect password. For testing, you may use the Demo Account buttons.');
-        }
-
-        const token = `mock-jwt-token-${user.id}-${Date.now()}`;
-        localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
-        localStorage.setItem(STORAGE_KEY_TOKEN, token);
-        localStorage.setItem('edumanage-role', user.role);
-
-        return {
-          success: true,
-          user,
-          token,
-          message: `Welcome back, ${user.name}!`
-        };
-      }
+      data: credentials
     });
+
+    const user = res?.data?.user || res?.user;
+    const token = res?.data?.token || res?.token;
+    if (res && res.success && user) {
+      if (token) localStorage.setItem(STORAGE_KEY_TOKEN, token);
+      localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
+      localStorage.setItem('edumanage-role', user.role);
+      return {
+        success: true,
+        user,
+        token,
+        message: res.message || res?.data?.message || `Welcome back, ${user.name}!`
+      };
+    }
+
+    throw new Error(res?.error || res?.message || 'Login failed.');
   },
 
   /**
    * Fast Demo Login for quick testing each role
    */
   async demoLogin(targetRole) {
-    return apiClient.request({
+    const res = await apiClient.request({
       endpoint: '/auth/demo-login.php',
       method: 'POST',
-      data: { role: targetRole },
-      mockFallback: () => {
-        const user = mockUsers.find((u) => u.role === targetRole) || mockUsers[0];
-        const token = `mock-demo-token-${user.id}-${Date.now()}`;
-        localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
-        localStorage.setItem(STORAGE_KEY_TOKEN, token);
-        localStorage.setItem('edumanage-role', user.role);
-
-        return {
-          success: true,
-          user,
-          token,
-          message: `Logged in as demo ${user.roleLabel} (${user.name})`
-        };
-      }
+      data: { role: targetRole }
     });
+
+    const user = res?.data?.user || res?.user;
+    const token = res?.data?.token || res?.token;
+    if (res && res.success && user) {
+      if (token) localStorage.setItem(STORAGE_KEY_TOKEN, token);
+      localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
+      localStorage.setItem('edumanage-role', user.role);
+      return {
+        success: true,
+        user,
+        token,
+        message: res.message || res?.data?.message || `Logged in as ${user.roleLabel || user.role} (${user.name})`
+      };
+    }
+
+    throw new Error(res?.error || res?.message || 'Demo login failed.');
   },
 
   /**
@@ -84,37 +69,58 @@ export const authService = {
       throw new Error('Administrative and Student accounts cannot be created via public registration.');
     }
 
-    return apiClient.request({
+    const res = await apiClient.request({
       endpoint: '/auth/register.php',
       method: 'POST',
-      data: registrationData,
-      mockFallback: () => {
-        const newUser = {
-          id: `USR-REG-${Date.now().toString().slice(-4)}`,
-          email: registrationData.email,
-          phone: registrationData.phone,
-          name: registrationData.name,
-          khmerName: registrationData.khmerName || registrationData.name,
-          role: role === 'parent' ? 'parent' : 'user',
-          roleLabel: role === 'parent' ? 'Parent / Guardian' : 'General User',
-          title: role === 'parent' ? 'Parent / Guardian' : 'Registered Member',
-          avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(registrationData.name)}&background=4f46e5&color=fff`,
-          linkedChildrenIds: []
-        };
-
-        const token = `mock-reg-token-${newUser.id}`;
-        localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(newUser));
-        localStorage.setItem(STORAGE_KEY_TOKEN, token);
-        localStorage.setItem('edumanage-role', newUser.role);
-
-        return {
-          success: true,
-          user: newUser,
-          token,
-          message: 'Account registered successfully.'
-        };
-      }
+      data: registrationData
     });
+
+    const user = res?.data?.user || res?.user;
+    const token = res?.data?.token || res?.token;
+    if (res && res.success && user) {
+      if (token) localStorage.setItem(STORAGE_KEY_TOKEN, token);
+      localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
+      localStorage.setItem('edumanage-role', user.role);
+      return {
+        success: true,
+        user,
+        token,
+        message: res.message || res?.data?.message || 'Account registered successfully.'
+      };
+    }
+
+    throw new Error(res?.error || res?.message || 'Registration failed.');
+  },
+
+  /**
+   * Verify and restore active user session from backend
+   */
+  async getMe() {
+    const token = localStorage.getItem(STORAGE_KEY_TOKEN);
+    if (!token) {
+      this.clearSession();
+      return null;
+    }
+
+    try {
+      const res = await apiClient.request({
+        endpoint: '/auth/me.php',
+        method: 'GET'
+      });
+
+      const user = res?.data?.user || res?.user;
+      if (res && res.success && user) {
+        localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
+        localStorage.setItem('edumanage-role', user.role);
+        return user;
+      }
+
+      this.clearSession();
+      return null;
+    } catch {
+      this.clearSession();
+      return null;
+    }
   },
 
   /**
@@ -124,13 +130,7 @@ export const authService = {
     return apiClient.request({
       endpoint: '/auth/forgot-password.php',
       method: 'POST',
-      data: { email },
-      mockFallback: () => {
-        return {
-          success: true,
-          message: `A 6-digit verification code has been sent to ${email} (Demo code: 123456).`
-        };
-      }
+      data: { email }
     });
   },
 
@@ -141,39 +141,23 @@ export const authService = {
     return apiClient.request({
       endpoint: '/auth/verify-otp.php',
       method: 'POST',
-      data: { email, otp },
-      mockFallback: () => {
-        if (otp !== '123456' && otp.length !== 6) {
-          throw new Error('Invalid OTP code. Please use demo code 123456.');
-        }
-        return {
-          success: true,
-          resetToken: `reset-token-${Date.now()}`,
-          message: 'OTP verified successfully.'
-        };
-      }
+      data: { email, otp }
     });
   },
 
   /**
-   * Reset Password
+   * Reset Password with verified resetToken
    */
-  async resetPassword(email, newPassword) {
+  async resetPassword(email, newPassword, resetToken = '') {
     return apiClient.request({
       endpoint: '/auth/reset-password.php',
       method: 'POST',
-      data: { email, newPassword },
-      mockFallback: () => {
-        return {
-          success: true,
-          message: 'Password has been reset successfully. Please sign in with your new password.'
-        };
-      }
+      data: { email, newPassword, resetToken }
     });
   },
 
   /**
-   * Get currently authenticated user from localStorage
+   * Get currently cached user from localStorage
    */
   getCurrentUser() {
     try {
@@ -182,17 +166,31 @@ export const authService = {
     } catch {
       // fallback
     }
-    // Default to admin user for existing testing if not logged in
-    return mockUsers[0];
+    return null;
   },
 
   /**
-   * Logout
+   * Clear local session storage
    */
-  logout() {
+  clearSession() {
     localStorage.removeItem(STORAGE_KEY_USER);
     localStorage.removeItem(STORAGE_KEY_TOKEN);
-    // don't remove role or theme preferences so reload stays smooth
+    localStorage.removeItem('edumanage-role');
+  },
+
+  /**
+   * Destroy user session and revoke token on backend
+   */
+  async logout() {
+    try {
+      await apiClient.request({
+        endpoint: '/auth/logout.php',
+        method: 'POST'
+      });
+    } catch {
+      // Ignore network errors on logout
+    } finally {
+      this.clearSession();
+    }
   }
 };
-

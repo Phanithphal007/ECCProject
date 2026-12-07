@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Modal } from '../ui/Modal';
@@ -10,12 +10,18 @@ import {
   FileText,
   UserPlus,
   ClipboardCheck,
-  Award
+  Award,
+  Lock,
+  CalendarOff,
+  Eye,
+  CheckCircle2
 } from 'lucide-react';
 import { useApp } from '../../context/useApp';
 import { scoreService } from '../../services/scoreService';
-import { classroomActivities } from '../../data/mockData';
+import { apiClient } from '../../services/apiClient';
 import { formatStudentName, formatAttendanceRate, formatSchedule, formatScheduleDays } from '../../utils/formatters';
+import { evaluateAttendanceStatus } from '../../utils/attendanceSchedule';
+import { getOfficialStudentId } from '../../utils/studentId';
 
 export const ClassDetailsModal = ({
   isOpen,
@@ -28,8 +34,25 @@ export const ClassDetailsModal = ({
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const { navigateToClassAttendance, teachingPeriods = [] } = useApp();
+  const { navigateToClassAttendance, teachingPeriods = [], attendanceRecords = [] } = useApp();
   const [activeTab, setActiveTab] = useState('overview');
+  const [activities, setActivities] = useState([]);
+
+  const attStatus = useMemo(() => {
+    if (!cls) return null;
+    return evaluateAttendanceStatus(cls, null, null, attendanceRecords);
+  }, [cls, attendanceRecords]);
+
+  useEffect(() => {
+    if (isOpen) {
+      apiClient.get('/activities.php')
+        .then((res) => {
+          const list = Array.isArray(res) ? res : (res?.data || []);
+          setActivities(list);
+        })
+        .catch(() => setActivities([]));
+    }
+  }, [isOpen]);
 
   const linkedPeriod = useMemo(() => {
     if (!cls?.periodId) return null;
@@ -203,7 +226,7 @@ export const ClassDetailsModal = ({
                     </tr>
                   ) : (
                     enrolledStudents.map((s) => {
-                      const summary = scoreService.getStudentScoresSummary(s.id, cls.id);
+                      const summary = scoreService.getStudentScoresSummary(s.id, cls.id, [], s);
                       return (
                         <tr key={s.id} className="hover:bg-slate-50">
                           <td className="py-2 px-3 flex items-center gap-2">
@@ -214,7 +237,7 @@ export const ClassDetailsModal = ({
                             />
                             <span className="font-semibold text-slate-800">{formatStudentName(s, lang)}</span>
                           </td>
-                          <td className="py-2 px-3 font-mono text-slate-600">{s.id}</td>
+                          <td className="py-2 px-3 font-mono text-slate-600">{getOfficialStudentId(s)}</td>
                           <td className="py-2 px-3 text-slate-600">{s.gender === 'Male' ? t('common.male') : t('common.female')}</td>
                           <td className="py-2 px-3">
                             <span className="font-semibold text-emerald-600">{formatAttendanceRate(s.attendanceRate, lang)}</span>
@@ -302,29 +325,35 @@ export const ClassDetailsModal = ({
         {/* Tab 4: Activities */}
         {activeTab === 'activities' && (
           <div className="space-y-3">
-            <div className="space-y-2">
-              {classroomActivities.slice(0, 3).map((act) => (
-                <div
-                  key={act.id}
-                  className="p-3 rounded-xl border border-slate-200 bg-white flex items-center justify-between"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-lg bg-indigo-50 text-indigo-600">
-                      <Sparkles size={16} />
-                    </div>
-                    <div>
-                      <div className="font-bold text-slate-900">{act.title}</div>
-                      <div className="text-[11px] text-slate-500">
-                        {act.subject} • {act.teacher} • {act.date}
+            {activities.length === 0 ? (
+              <p className="text-xs text-slate-400 italic p-4 text-center border border-dashed border-slate-200 rounded-xl">
+                No classroom activities recorded for this cohort.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {activities.slice(0, 5).map((act) => (
+                  <div
+                    key={act.id}
+                    className="p-3 rounded-xl border border-slate-200 bg-white flex items-center justify-between"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <div className="p-2 rounded-lg bg-indigo-50 text-indigo-600">
+                        <Sparkles size={16} />
+                      </div>
+                      <div>
+                        <div className="font-bold text-slate-900">{act.title}</div>
+                        <div className="text-[11px] text-slate-500">
+                          {act.subject || 'English'} • {act.teacher || 'Teacher'} • {act.date || 'Today'}
+                        </div>
                       </div>
                     </div>
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">
+                      {act.completedRate ?? act.completed_rate ?? 0}% done
+                    </span>
                   </div>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">
-                    {act.completedRate}% done
-                  </span>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -355,17 +384,72 @@ export const ClassDetailsModal = ({
             </div>
 
             <div className="pt-2 flex justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  navigateToClassAttendance(cls.id);
-                }}
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <ClipboardCheck size={14} />
-                <span>{t('attendance.track_attendance')}</span>
-              </button>
+              {attStatus?.status === 'AVAILABLE' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    navigateToClassAttendance(cls.id);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                  title={attStatus.tooltip || `Track Attendance (Window open until ${attStatus.schedule?.endTime})`}
+                >
+                  <ClipboardCheck size={14} />
+                  <span>{t('attendance.track_attendance')}</span>
+                </button>
+              ) : attStatus?.status === 'ATTENDANCE_RECORDED' ? (
+                <div className="flex items-center gap-2">
+                  <span
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold"
+                    title={attStatus.tooltip || `Attendance recorded today by ${attStatus.recordedBy || 'Teacher'}`}
+                  >
+                    <CheckCircle2 size={14} className="text-[#4338CA]" />
+                    <span>Recorded</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      navigateToClassAttendance(cls.id);
+                    }}
+                    className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                    title="View recorded attendance"
+                  >
+                    <Eye size={14} />
+                    <span>View Attendance</span>
+                  </button>
+                </div>
+              ) : attStatus?.status === 'NOT_STARTED' ? (
+                <button
+                  type="button"
+                  disabled
+                  className="px-4 py-2 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-not-allowed opacity-80"
+                  title={attStatus?.tooltip || `Class starts at ${attStatus?.schedule?.startTime}. Attendance opens then.`}
+                >
+                  <Clock size={14} />
+                  <span>Not Yet Open</span>
+                </button>
+              ) : attStatus?.status === 'EXPIRED' ? (
+                <button
+                  type="button"
+                  disabled
+                  className="px-4 py-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold flex items-center gap-1.5 cursor-not-allowed opacity-85"
+                  title={attStatus?.tooltip || `Attendance window closed at ${attStatus?.schedule?.endTime}. Allowed: ${attStatus?.schedule?.startTime} – ${attStatus?.schedule?.endTime}`}
+                >
+                  <Lock size={14} />
+                  <span>Attendance Window Closed</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  className="px-4 py-2 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-not-allowed opacity-80"
+                  title={attStatus?.tooltip || 'No class scheduled for today.'}
+                >
+                  <CalendarOff size={14} />
+                  <span>No Class Scheduled</span>
+                </button>
+              )}
             </div>
           </div>
         )}

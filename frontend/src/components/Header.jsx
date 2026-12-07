@@ -13,6 +13,7 @@ import {
   User
 } from 'lucide-react';
 import { useApp } from '../context/useApp';
+import { useAuth } from '../context/AuthContext';
 import { NotificationDropdown } from './NotificationDropdown';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { ThemeSwitcher } from './ThemeSwitcher';
@@ -34,6 +35,7 @@ export const Header = () => {
     students = [],
     logout
   } = useApp();
+  const { logout: authLogout } = useAuth();
 
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
@@ -76,9 +78,11 @@ export const Header = () => {
 
   const tabTitle = getHeaderTitle();
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setIsUserMenuOpen(false);
-    if (logout) {
+    if (authLogout) {
+      await authLogout();
+    } else if (logout) {
       logout();
     }
     addToast({
@@ -86,7 +90,7 @@ export const Header = () => {
       title: t('header.sign_out', 'Signed Out'),
       message: 'You have been securely signed out.'
     });
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   const handleGoToProfile = () => {

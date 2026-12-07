@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'motion/react';
 import { 
@@ -10,13 +10,17 @@ import {
 import { PageHeader } from '../components/ui/PageHeader';
 import { ThemeSwitcher } from '../components/ThemeSwitcher';
 import { useApp } from '../context/useApp';
+import { apiClient } from '../services/apiClient';
+import { OFFICIAL_INSTITUTION } from '../constants/institution';
 
 export const SettingsView = () => {
   const { t } = useTranslation();
   const { addToast } = useApp();
 
   const [centerData, setCenterData] = useState({
-    name: 'ECC English Center Cambodia',
+    name: OFFICIAL_INSTITUTION.englishName,
+    khmerName: OFFICIAL_INSTITUTION.khmerName,
+    department: OFFICIAL_INSTITUTION.department,
     code: 'ECC-PP-01',
     address: 'St. 271, Sangkat Boeung Tumpun, Khan Mean Chey, Phnom Penh, Cambodia',
     hotline: '+855 12 345 678',
@@ -27,13 +31,66 @@ export const SettingsView = () => {
     weeklyDigestTelegram: true
   });
 
-  const handleSave = (e) => {
-    e.preventDefault();
-    addToast({
-      type: 'success',
-      title: t('settings.toast_saved'),
-      message: t('settings.toast_saved_msg')
+  useEffect(() => {
+    apiClient.get('/settings.php').then((res) => {
+      const data = res?.data || res;
+      if (data && typeof data === 'object' && res?.success !== false) {
+        const storedKhmer = data.center_khmer_name === 'មជ្ឈមណ្ឌលភាសាអង់គ្លេសសម្រាប់ទំនាក់ទំនង'
+          ? OFFICIAL_INSTITUTION.khmerName
+          : (data.center_khmer_name || OFFICIAL_INSTITUTION.khmerName);
+
+        setCenterData((prev) => ({
+          ...prev,
+          name: data.center_name || prev.name,
+          khmerName: storedKhmer,
+          department: data.department_name || prev.department,
+          code: data.center_code || prev.code,
+          address: data.address || prev.address,
+          hotline: data.contact_phone || prev.hotline,
+          email: data.contact_email || prev.email,
+          gradesCovered: data.grades_covered || prev.gradesCovered,
+          termFormat: data.term_format || prev.termFormat,
+          autoAbsenceSMS: data.auto_absence_sms !== undefined ? (data.auto_absence_sms === 'true' || data.auto_absence_sms === '1' || data.auto_absence_sms === true) : prev.autoAbsenceSMS,
+          weeklyDigestTelegram: data.weekly_digest_telegram !== undefined ? (data.weekly_digest_telegram === 'true' || data.weekly_digest_telegram === '1' || data.weekly_digest_telegram === true) : prev.weeklyDigestTelegram,
+        }));
+      }
+    }).catch((err) => {
+      console.warn('Failed to load settings:', err);
     });
+  }, []);
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await apiClient.post('/settings.php', {
+        center_name: centerData.name,
+        center_khmer_name: centerData.khmerName,
+        department_name: centerData.department,
+        center_code: centerData.code,
+        address: centerData.address,
+        contact_phone: centerData.hotline,
+        contact_email: centerData.email,
+        grades_covered: centerData.gradesCovered,
+        term_format: centerData.termFormat,
+        auto_absence_sms: centerData.autoAbsenceSMS ? '1' : '0',
+        weekly_digest_telegram: centerData.weeklyDigestTelegram ? '1' : '0',
+      });
+      if (res && res.success === false) {
+        throw new Error(res.error || 'Could not update system settings.');
+      }
+      addToast({
+        type: 'success',
+        title: t('settings.toast_saved'),
+        message: t('settings.toast_saved_msg')
+      });
+    } catch (err) {
+      console.error('Failed to save settings:', err);
+      addToast({
+        type: 'error',
+        title: 'Save Failed',
+        message: err?.response?.data?.error || err.message || 'Could not update system settings.'
+      });
+    }
   };
 
   return (
@@ -87,11 +144,31 @@ export const SettingsView = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{t('settings.center_name')}</label>
+              <label className="block font-semibold text-slate-700 mb-1">{t('settings.center_name')} (English)</label>
               <input
                 type="text"
                 value={centerData.name}
                 onChange={(e) => setCenterData({ ...centerData, name: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">{t('settings.center_name')} (ភាសាខ្មែរ)</label>
+              <input
+                type="text"
+                value={centerData.khmerName}
+                onChange={(e) => setCenterData({ ...centerData, khmerName: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-khmer focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Department</label>
+              <input
+                type="text"
+                value={centerData.department}
+                onChange={(e) => setCenterData({ ...centerData, department: e.target.value })}
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>

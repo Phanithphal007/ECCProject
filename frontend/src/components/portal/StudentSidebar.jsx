@@ -35,6 +35,8 @@ export const StudentSidebar = () => {
     setMobileMenuOpen,
     students,
     currentUser,
+    userRole,
+    switchRole,
     portalHomework = [],
     announcements = []
   } = useApp();

@@ -1,3 +1,9 @@
+/**
+ * @deprecated
+ * DEPRECATED — ECC EduManage Production Transition
+ * All application modules now fetch real persistent data from MySQL (edumanage_db).
+ * This mock data file is kept only for historical reference and is no longer imported by the application.
+ */
 // EduManage — Cambodian English Learning Center (Grade 1 to Grade 12)
 export const initialStudents = [
   {

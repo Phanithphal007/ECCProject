@@ -1,0 +1,35 @@
+# =============================================================================
+# ECC EduManage — Root Hosting Apache Configuration
+# Target Destination: /htdocs/.htaccess
+# =============================================================================
+
+Options -Indexes
+AddDefaultCharset UTF-8
+DirectoryIndex index.php index.html
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # 1. Allow backend API requests to pass directly into /edumanage-api/
+    RewriteRule ^edumanage-api(/|$) - [L]
+
+    # 2. Allow physically existing files or directories to pass through directly
+    # (e.g. /edumanage/assets/..., /edumanage/fonts/..., favicon, icons, etc.)
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # 3. Clean root SPA routes (/, /login, /about, /classes, /admin/*, etc.)
+    # Serve via /edumanage/index.html without changing browser address bar URL
+    RewriteRule ^ /edumanage/index.html [L]
+</IfModule>
+
+# Cache-Control: Never cache HTML entry point
+<Files "index.html">
+    <IfModule mod_headers.c>
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+        Header set Pragma "no-cache"
+        Header set Expires 0
+    </IfModule>
+</Files>

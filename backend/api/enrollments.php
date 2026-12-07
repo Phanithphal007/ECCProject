@@ -6,44 +6,36 @@
 
 declare(strict_types=1);
 
-header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With");
-header("Content-Type: application/json; charset=UTF-8");
-
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(200);
-    exit;
-}
+require_once dirname(__DIR__) . '/config/cors.php';
 
 class EnrollmentController {
     private ?PDO $db;
 
     public function __construct() {
-        $host = getenv('DB_HOST') ?: 'localhost';
-        $dbname = getenv('DB_NAME') ?: 'edumanage_db';
-        $user = getenv('DB_USER') ?: 'root';
-        $pass = getenv('DB_PASS') ?: '';
-
+        require_once dirname(__DIR__) . '/config/database.php';
         try {
-            $this->db = new PDO(
-                "mysql:host={$host};dbname={$dbname};charset=utf8mb4",
-                $user,
-                $pass,
-                [
-                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                ]
-            );
+            $this->db = Database::getConnection();
         } catch (Throwable $e) {
             $this->db = null;
         }
     }
 
     public function handleRequest(): void {
+        require_once dirname(__DIR__) . '/middleware/RoleMiddleware.php';
         $method = $_SERVER['REQUEST_METHOD'];
+        if ($method === 'GET') {
+            RoleMiddleware::requireStaff();
+        } else {
+            RoleMiddleware::requireAdmin();
+        }
 
         try {
+            if (!$this->db) {
+                http_response_code(500);
+                echo json_encode(['success' => false, 'error' => 'Database service temporarily unavailable.']);
+                return;
+            }
+
             switch ($method) {
                 case 'GET':
                     $this->getRoster();
@@ -146,14 +138,18 @@ class EnrollmentController {
         }
 
         if ($this->db) {
-            // Use INSERT IGNORE to strictly prevent duplicate enrollments!
+            // Upsert enrollment so re-enrolling a previously dropped student reactivates cleanly without duplicates
             $stmt = $this->db->prepare("
-                INSERT IGNORE INTO `enrollments` (`class_id`, `student_id`, `status`)
-                VALUES (?, ?, 'Active')
+                INSERT INTO `enrollments` (`class_id`, `student_id`, `status`, `enrolled_at`)
+                VALUES (?, ?, 'Active', NOW())
+                ON DUPLICATE KEY UPDATE `status` = 'Active', `enrolled_at` = NOW()
             ");
+
+            require_once dirname(__DIR__) . '/services/AssessmentTemplateService.php';
 
             foreach ($studentIds as $sid) {
                 $stmt->execute([$classId, $sid]);
+                AssessmentTemplateService::generateTemplateForStudent($this->db, (string)$sid, (string)$classId);
             }
         }
 

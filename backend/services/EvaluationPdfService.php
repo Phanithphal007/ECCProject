@@ -1,5 +1,7 @@
 <?php
 
+require_once dirname(__DIR__) . '/config/institution.php';
+
 class EvaluationPdfService {
     private string $logoPath;
     private string $bokorFontPath;
@@ -23,16 +25,58 @@ class EvaluationPdfService {
 
         $studentName = htmlspecialchars($studentData['name'] ?? 'KOSAL SOKPISAL');
         $studentKhmerName = htmlspecialchars($studentData['khmerName'] ?? 'កុសល សុខពិសាល');
-        $rawId = (string)($studentData['studentId'] ?? $studentData['student_code'] ?? $studentData['id'] ?? '201020');
-        $numericId = preg_replace('/\D/', '', $rawId);
-        if (strlen($numericId) === 4) {
-            $numericId = '20' . $numericId;
-        } elseif (strlen($numericId) > 6) {
-            $numericId = substr($numericId, 0, 6);
-        } elseif (strlen($numericId) > 0 && strlen($numericId) < 6) {
-            $numericId = str_pad($numericId, 6, '0', STR_PAD_LEFT);
+
+        // Extract real student profile photograph (strictly excluding cartoon avatars and default SVGs)
+        $rawAvatar = trim((string)(
+            $studentData['avatar'] ?? 
+            $studentData['photo'] ?? 
+            $studentData['photoUrl'] ?? 
+            $studentData['profilePhoto'] ?? 
+            ''
+        ));
+        $isRealPhoto = (
+            !empty($rawAvatar) &&
+            !str_contains($rawAvatar, 'dicebear.com') &&
+            !str_contains($rawAvatar, 'ui-avatars.com') &&
+            !(str_starts_with($rawAvatar, 'data:image/svg+xml') && str_contains($rawAvatar, '%3Crect'))
+        );
+        $photoUrl = $isRealPhoto ? $rawAvatar : '';
+
+        $resolvedId = trim((string)(
+            $studentData['student_id'] ?? 
+            $studentData['studentId'] ?? 
+            $studentData['student_code'] ?? 
+            $studentData['studentCode'] ?? 
+            ''
+        ));
+        if (empty($resolvedId)) {
+            $rawId = (string)($studentData['id'] ?? '');
+            $legacyMap = [
+                'STU-1020' => '201020',
+                'STU-1021' => '201021',
+                'STU-1022' => '201022',
+                'STU-1023' => '201023',
+                'STU-1024' => '201024',
+                'STU-1025' => '201025',
+                'STU-1026' => '201026',
+                'STU-1027' => '201027',
+                'STU-1028' => '201028',
+                'STU-1593' => '104050'
+            ];
+            if (isset($legacyMap[$rawId])) {
+                $resolvedId = $legacyMap[$rawId];
+            } else {
+                $digits = preg_replace('/\D/', '', $rawId);
+                if (strlen($digits) >= 6) {
+                    $resolvedId = $digits;
+                } elseif (strlen($digits) === 4) {
+                    $resolvedId = '20' . $digits;
+                } else {
+                    $resolvedId = !empty($digits) ? str_pad($digits, 8, '0', STR_PAD_LEFT) : '20260747';
+                }
+            }
         }
-        $studentId = htmlspecialchars($numericId ?: '201020');
+        $studentId = htmlspecialchars($resolvedId);
         $gender = htmlspecialchars($studentData['gender'] ?? 'ប្រុស');
         $reportDate = htmlspecialchars($studentData['reportDate'] ?? '07/09/2026');
         $courseLevel = htmlspecialchars($studentData['courseLevel'] ?? 'សន្ទនាសម្រាប់បឋមទូទៅ');
@@ -41,17 +85,83 @@ class EvaluationPdfService {
         $foreignTeacher = htmlspecialchars($studentData['foreignTeacher'] ?? 'Jaden Grunk');
         $localTeacher = htmlspecialchars($studentData['localTeacher'] ?? 'Teacher Sophea');
 
-        $criteria = $studentData['criteria'] ?? [
-            ['no' => '១', 'name' => 'វត្តមាន', 'max' => 10, 'score' => 10, 'grade' => 'A'],
-            ['no' => '២', 'name' => 'ការសង្កេតប្រចាំថ្ងៃ', 'max' => 15, 'score' => 13, 'grade' => 'B'],
-            ['no' => '៣', 'name' => 'ការសង្កេតប្រចាំសប្តាហ៍', 'max' => 20, 'score' => 18, 'grade' => 'B'],
-            ['no' => '៤', 'name' => 'ការធ្វើតេស្តជាមួយបរទេស', 'max' => 30, 'score' => 30, 'grade' => 'A'],
-            ['no' => '៥', 'name' => 'ការប្រឡងបញ្ចប់', 'max' => 25, 'score' => 25, 'grade' => 'A'],
-        ];
+        $criteria = $studentData['criteria'] ?? (
+            !empty($studentData['items']) ? array_map(function($it, $idx) {
+                $khmerNumerals = ['១', '២', '៣', '៤', '៥', '៦'];
+                return [
+                    'no' => $it['noKhmer'] ?? ($khmerNumerals[$idx] ?? (string)($idx + 1)),
+                    'name' => $it['nameKhmer'] ?? ($it['name'] ?? ''),
+                    'max' => (float)($it['maxScore'] ?? $it['max'] ?? 0),
+                    'score' => isset($it['obtainedScore']) && $it['obtainedScore'] !== null ? (float)$it['obtainedScore'] : (isset($it['score']) && $it['score'] !== null ? (float)$it['score'] : null),
+                    'grade' => $it['grade'] ?? null
+                ];
+            }, $studentData['items'], array_keys($studentData['items'])) : [
+                ['no' => '១', 'name' => 'វត្តមាន', 'max' => 10, 'score' => 10, 'grade' => 'A'],
+                ['no' => '២', 'name' => 'ការសន្ទនាជាប្រចាំថ្ងៃ', 'max' => 15, 'score' => 13, 'grade' => 'B'],
+                ['no' => '៣', 'name' => 'ការសន្ទនាជាប្រចាំសប្តាហ៍', 'max' => 20, 'score' => 18, 'grade' => 'B'],
+                ['no' => '៤', 'name' => 'ការធ្វើតេស្តជាមួយបរទេស', 'max' => 30, 'score' => 30, 'grade' => 'A'],
+                ['no' => '៥', 'name' => 'ប្រឡងបញ្ចប់', 'max' => 25, 'score' => 25, 'grade' => 'A'],
+            ]
+        );
 
-        $totalScore = array_reduce($criteria, fn($sum, $c) => $sum + ($c['score'] ?? 0), 0);
-        $finalGrade = $totalScore >= 90 ? 'A' : ($totalScore >= 80 ? 'B' : ($totalScore >= 70 ? 'C' : ($totalScore >= 60 ? 'D' : 'E')));
-        $isPassed = $totalScore >= 50;
+        // Process individual grades and overall calculations independently
+        $itemCount = count($criteria);
+        $enteredCount = 0;
+        $totalMax = 0;
+        $totalScore = 0;
+
+        $processedCriteria = [];
+        foreach ($criteria as $c) {
+            $m = (float)($c['max'] ?? 0);
+            $totalMax += $m;
+            $hasScore = isset($c['score']) && $c['score'] !== null && $c['score'] !== '' && is_numeric($c['score']);
+            $scoreVal = $hasScore ? (float)$c['score'] : null;
+            $itemGrade = null;
+
+            if ($hasScore) {
+                $totalScore += $scoreVal;
+                $enteredCount++;
+                if ($m > 0) {
+                    $pct = ($scoreVal / $m) * 100;
+                    if ($pct >= 90) $itemGrade = 'A';
+                    elseif ($pct >= 80) $itemGrade = 'B';
+                    elseif ($pct >= 70) $itemGrade = 'C';
+                    elseif ($pct >= 60) $itemGrade = 'D';
+                    else $itemGrade = 'F';
+                }
+            } elseif (!empty($c['grade']) && $c['grade'] !== '-') {
+                $itemGrade = $c['grade'];
+            }
+
+            $processedCriteria[] = [
+                'no' => $c['no'],
+                'name' => $c['name'],
+                'max' => $m,
+                'score' => $scoreVal,
+                'scoreDisplay' => $hasScore ? (string)$scoreVal : '—',
+                'grade' => $itemGrade ?: '—',
+                'isEntered' => $hasScore
+            ];
+        }
+
+        $isComplete = ($itemCount > 0 && $enteredCount === $itemCount);
+        $overallPercentage = null;
+        $finalGrade = '—';
+        $isPassed = false;
+        $isFailed = false;
+        $totalScoreDisplay = '—';
+
+        if ($isComplete && $totalMax > 0) {
+            $overallPercentage = ($totalScore / $totalMax) * 100;
+            if ($overallPercentage >= 90) $finalGrade = 'A';
+            elseif ($overallPercentage >= 80) $finalGrade = 'B';
+            elseif ($overallPercentage >= 70) $finalGrade = 'C';
+            elseif ($overallPercentage >= 60) $finalGrade = 'D';
+            else $finalGrade = 'F';
+            $isPassed = $overallPercentage >= 60 && $finalGrade !== 'F';
+            $isFailed = !$isPassed;
+            $totalScoreDisplay = (string)$totalScore;
+        }
 
         $khmerComments = $studentData['khmerComments'] ?? [
             '- ជាសិស្សសកម្មក្នុងការសិក្សា',
@@ -104,6 +214,7 @@ class EvaluationPdfService {
                     padding: 12mm 14mm;
                     margin: 0 auto;
                     background: #ffffff;
+                    position: relative;
                 }
                 table {
                     width: 100%;
@@ -133,39 +244,58 @@ class EvaluationPdfService {
 
                 <!-- TOP MOTTO BAR -->
                 <div class="font-bokor" style="display: flex; justify-content: space-between; font-size: 13px; color: #0d3b66; font-weight: bold; margin-bottom: 6px;">
-                    <span>មជ្ឈមណ្ឌលភាសាអង់គ្លេសសម្រាប់ទំនាក់ទំនង</span>
-                    <span>រៀនទីនេះ ចេះទីនេះ ទំនាក់ទំនងគ្រប់ទីកន្លែង</span>
+                    <span><?php echo OFFICIAL_INSTITUTION_KHMER; ?></span>
+                    <span><?php echo OFFICIAL_INSTITUTION_MOTTO_RIGHT; ?></span>
                 </div>
                 <div style="width: 100%; height: 1px; background: rgba(197, 140, 53, 0.7); margin-bottom: 12px;"></div>
 
-                <!-- INSTITUTION HEADER -->
-                <div style="display: flex; align-items: center; justify-content: center; gap: 18px; margin: 10px 0;">
+                <!-- ROW 1: COMPLETE INSTITUTION HEADING (FULL WIDTH, NO PHOTO OVERLAP) -->
+                <div style="display: flex; align-items: center; justify-content: center; gap: 16px; margin: 6px 0 6px; width: 100%;">
                     <?php if ($logoBase64): ?>
-                        <img src="<?php echo $logoBase64; ?>" alt="ECC Logo" style="width: 76px; height: 76px; object-fit: contain;">
+                        <img src="<?php echo $logoBase64; ?>" alt="ECC Logo" style="width: 70px; height: 70px; object-fit: contain; flex-shrink: 0;">
                     <?php endif; ?>
-                    <div style="text-align: center;">
-                        <h2 style="font-family: 'Moul', serif; margin: 0; font-size: 17px; font-weight: bold; color: #1e3a8a;">
-                            មជ្ឈមណ្ឌលភាសាអង់គ្លេសសម្រាប់ទំនាក់ទំនង
+                    <div style="text-align: center; min-width: 0;">
+                        <h2 style="font-family: 'Moul', serif; margin: 0; font-size: 17px; font-weight: bold; color: #1e3a8a; line-height: 1.25;">
+                            <?php echo OFFICIAL_INSTITUTION_KHMER; ?>
                         </h2>
-                        <h3 class="font-english" style="margin: 3px 0 0; font-size: 14px; font-weight: bold; color: #0f172a;">
-                            English for Communication Centre
+                        <h3 class="font-english" style="margin: 3px 0 0; font-size: 14px; font-weight: bold; color: #0f172a; line-height: 1.2;">
+                            <?php echo OFFICIAL_INSTITUTION_ENGLISH; ?>
                         </h3>
-                        <p class="font-english" style="margin: 2px 0 0; font-size: 12px; color: #334155;">
-                            Department of Examination Affair
+                        <p class="font-english" style="margin: 2px 0 0; font-size: 12px; color: #334155; line-height: 1.2;">
+                            <?php echo OFFICIAL_INSTITUTION_DEPT; ?>
                         </p>
                     </div>
                 </div>
 
-                <!-- CERTIFICATE TITLE -->
-                <div style="text-align: center; margin: 12px 0 14px;">
-                    <div class="font-siemreap" style="font-size: 15px; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 8px; color: #c02626;">
-                        <span style="white-space: nowrap;">ព្រឹត្តិប័ត្រពិន្ទុសម្រាប់វគ្គសិក្សា ៖</span>
-                        <span style="font-weight: bold; color: #c02626; white-space: nowrap;">
-                            <?php echo $courseLevel; ?>
-                        </span>
+                <!-- ROW 2: SUBJECT TITLE, ACADEMIC YEAR & RESERVED PHOTO AREA -->
+                <div style="display: grid; grid-template-columns: 26mm minmax(0, 1fr) 26mm; column-gap: 8px; align-items: center; width: 100%; margin: 4px 0 8px;">
+                    <div style="width: 26mm;"></div>
+
+                    <!-- Column 2 (Center, minmax(0, 1fr)): Course Title & Academic Year -->
+                    <div style="text-align: center; padding: 0 4px; min-width: 0;">
+                        <div class="font-siemreap" style="font-size: 15px; font-weight: bold; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; color: #c02626;">
+                            <span style="white-space: nowrap;">ព្រឹត្តិប័ត្រពិន្ទុសម្រាប់វគ្គសិក្សា ៖</span>
+                            <span style="font-weight: bold; color: #c02626; overflow-wrap: break-word;">
+                                <?php echo $courseLevel; ?>
+                            </span>
+                        </div>
+                        <div class="font-siemreap" style="font-size: 13px; color: #0284c7; font-weight: bold; margin-top: 4px; overflow-wrap: break-word;">
+                            <span>ឆ្នាំសិក្សា៖ <?php echo $academicYear; ?></span>
+                        </div>
                     </div>
-                    <div class="font-siemreap" style="font-size: 13px; color: #0284c7; font-weight: bold; margin-top: 5px;">
-                        <span>ឆ្នាំសិក្សា៖ <?php echo $academicYear; ?></span>
+
+                    <!-- Column 3 (Right, 26mm): Reserved Student Photograph Area (25mm x 33mm, 3:4 portrait) -->
+                    <div style="width: 26mm; display: flex; align-items: center; justify-content: flex-end;">
+                        <div style="width: 25mm; height: 33mm; border: 1px solid #cbd5e1; background: #ffffff; overflow: hidden; box-sizing: border-box;">
+                            <?php if ($isRealPhoto): ?>
+                                <img src="<?php echo htmlspecialchars($photoUrl); ?>" alt="Student Photograph" style="width: 25mm; height: 33mm; object-fit: cover; display: block;" crossorigin="anonymous">
+                            <?php else: ?>
+                                <div style="width: 25mm; height: 33mm; background: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px dashed #cbd5e1; box-sizing: border-box;">
+                                    <span style="font-size: 9px; color: #94a3b8; line-height: 1;">រូបថត</span>
+                                    <span style="font-size: 8px; color: #94a3b8; line-height: 1; margin-top: 2px;">3x4</span>
+                                </div>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 </div>
 
@@ -174,7 +304,7 @@ class EvaluationPdfService {
                     <h4 class="font-bokor" style="margin: 0 0 6px; font-size: 14px; color: #0284c7; font-weight: bold;">
                         ១. ព័ត៌មានអំពីសិស្សានុសិស្ស
                     </h4>
-                    <div class="font-siemreap" style="font-size: 12.5px; display: grid; grid-template-columns: 1fr 1fr 1fr; column-gap: 16px; row-gap: 6px; align-items: baseline;">
+                    <div class="font-siemreap" style="font-size: 12.5px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; column-gap: 12px; row-gap: 6px; align-items: baseline;">
                         <!-- Row 1 — Column 1 (Left): Student Name (Khmer) -->
                         <div style="display: flex; align-items: baseline; overflow: hidden; white-space: nowrap;">
                             <span style="flex-shrink: 0;">- សិស្សឈ្មោះ :</span>
@@ -188,9 +318,9 @@ class EvaluationPdfService {
                         </div>
 
                         <!-- Row 1 — Column 3 (Right): Student ID -->
-                        <div style="display: flex; align-items: baseline; overflow: hidden; white-space: nowrap;">
+                        <div style="display: flex; align-items: baseline; justify-content: flex-end; white-space: nowrap; padding-left: 4px;">
                             <span style="flex-shrink: 0;">អត្តលេខសិស្ស :</span>
-                            <strong class="font-english" style="color: #dc2626; font-size: 13px; margin-left: 6px;"><?php echo $studentId; ?></strong>
+                            <strong class="font-english" style="color: #dc2626; font-size: 13px; margin-left: 6px; white-space: nowrap; letter-spacing: 0.5px;"><?php echo $studentId; ?></strong>
                         </div>
 
                         <!-- Row 2 — Column 1 (Left): Gender -->
@@ -199,14 +329,11 @@ class EvaluationPdfService {
                             <strong style="margin-left: 6px;"><?php echo $gender; ?></strong>
                         </div>
 
-                        <!-- Row 2 — Column 2 (Center): Assessment Date -->
-                        <div style="display: flex; align-items: baseline; overflow: hidden; white-space: nowrap;">
+                        <!-- Row 2 — Column 2 (Center & Right): Assessment Date -->
+                        <div style="display: flex; align-items: baseline; white-space: nowrap; grid-column: 2 / -1;">
                             <span style="flex-shrink: 0;">កាលបរិច្ឆេទចុះឈ្មោះសិក្សា :</span>
                             <span class="font-english" style="font-size: 12px; font-weight: 600; margin-left: 6px;"><?php echo $reportDate; ?></span>
                         </div>
-
-                        <!-- Row 2 — Column 3 (Right): Empty cell preserving 3-column grid structure -->
-                        <div></div>
                     </div>
                 </div>
 
@@ -226,26 +353,26 @@ class EvaluationPdfService {
                             </tr>
                         </thead>
                         <tbody>
-                            <?php foreach ($criteria as $c): ?>
+                            <?php foreach ($processedCriteria as $c): ?>
                                 <tr>
                                     <td style="text-align: center; font-weight: bold;"><?php echo $c['no']; ?></td>
                                     <td style="text-align: left;"><?php echo $c['name']; ?></td>
                                     <td style="text-align: center; font-weight: bold; color: #991b1b;"><?php echo $c['max']; ?></td>
-                                    <td style="text-align: center; font-weight: bold; color: #991b1b;"><?php echo $c['score']; ?></td>
+                                    <td style="text-align: center; font-weight: bold; color: #991b1b;"><?php echo $c['scoreDisplay']; ?></td>
                                     <td style="text-align: center; font-weight: bold; color: #991b1b;"><?php echo $c['grade']; ?></td>
                                 </tr>
                             <?php endforeach; ?>
                             <tr>
                                 <td colspan="2" style="text-align: center; font-weight: bold; color: #991b1b;">ពិន្ទុសរុប</td>
-                                <td style="text-align: center; font-weight: bold; color: #991b1b;"><?php echo $totalScore; ?></td>
-                                <td></td>
+                                <td style="text-align: center; font-weight: bold; color: #991b1b;"><?php echo $totalMax; ?></td>
+                                <td style="text-align: center; font-weight: bold; color: #991b1b;"><?php echo $totalScoreDisplay; ?></td>
                                 <td></td>
                             </tr>
                             <tr>
                                 <td colspan="2" style="text-align: center; font-weight: bold; color: #991b1b;">និទ្ទេស</td>
+                                <td></td>
+                                <td></td>
                                 <td style="text-align: center; font-weight: bold; color: #991b1b;"><?php echo $finalGrade; ?></td>
-                                <td></td>
-                                <td></td>
                             </tr>
                         </tbody>
                     </table>
@@ -254,7 +381,7 @@ class EvaluationPdfService {
                     <div class="font-bokor" style="display: flex; justify-content: center; gap: 35px; margin-top: 8px; font-size: 13px; font-weight: bold;">
                         <span>• លទ្ធផល</span>
                         <span>[<?php echo $isPassed ? '✓' : ' '; ?>] ជាប់</span>
-                        <span>[<?php echo !$isPassed ? '✓' : ' '; ?>] ធ្លាក់</span>
+                        <span>[<?php echo $isFailed ? '✓' : ' '; ?>] ធ្លាក់</span>
                     </div>
                 </div>
 

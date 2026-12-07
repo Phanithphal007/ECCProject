@@ -1,10 +1,11 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal } from '../ui/Modal';
-import { MapPin, AlertTriangle, ShieldCheck, Lock, Sparkles } from 'lucide-react';
+import { MapPin, AlertTriangle, ShieldCheck, Lock, Sparkles, DollarSign } from 'lucide-react';
 import { formatSubjectName, cleanScheduleText, normalizeTimePart, formatScheduleTime, formatScheduleDays } from '../../utils/formatters';
 import { useApp } from '../../context/useApp';
 import { timeTo24H, timeTo12H, timeToMinutes } from '../../utils/scheduleUtils';
+import { STUDY_SESSION_OPTIONS, classifySessionByStartTime, isEndTimeAfterStartTime } from '../../utils/studySession';
 import { classService } from '../../services/classService';
 
 const SCHEDULE_DAYS_OPTIONS = [
@@ -44,7 +45,14 @@ const getInitialState = (cls, subjects) => {
       capacity: cls.capacity || 25,
       academicYear: cls.academicYear || '2026-2027',
       status: cls.status || 'Active',
-      description: cls.description || ''
+      description: cls.description || '',
+      tuitionFee: cls.tuitionFee !== null && cls.tuitionFee !== undefined ? String(cls.tuitionFee) : '',
+      bookFee: cls.bookFee !== null && cls.bookFee !== undefined ? String(cls.bookFee) : '0',
+      registrationFee: cls.registrationFee !== null && cls.registrationFee !== undefined ? String(cls.registrationFee) : '0',
+      otherFee: cls.otherFee !== null && cls.otherFee !== undefined ? String(cls.otherFee) : '0',
+      feeCurrency: cls.feeCurrency || 'USD',
+      feePeriod: cls.feePeriod || 'Per Term',
+      paymentDueRule: cls.paymentDueRule || ''
     };
   }
 
@@ -66,7 +74,14 @@ const getInitialState = (cls, subjects) => {
     capacity: 25,
     academicYear: '2026-2027',
     status: 'Active',
-    description: ''
+    description: '',
+    tuitionFee: '',
+    bookFee: '0',
+    registrationFee: '0',
+    otherFee: '0',
+    feeCurrency: 'USD',
+    feePeriod: 'Per Term',
+    paymentDueRule: ''
   };
 };
 
@@ -232,12 +247,45 @@ export const ClassModal = ({
       return;
     }
 
+    // Validate end time is strictly later than start time
+    if (!isEndTimeAfterStartTime(formData.startTime, formData.endTime)) {
+      addToast({
+        type: 'error',
+        title: 'Invalid Schedule Time',
+        message: 'End time must be strictly later than start time.'
+      });
+      return;
+    }
+
     const formattedTime = formatScheduleTime(formData.startTime, formData.endTime);
     const cleanDays = formatScheduleDays(formData.days);
     const schedule = `${cleanDays} • ${formattedTime}`;
 
+    // Validate class pricing values (NULL allowed for Not Configured; negative rejected)
+    const rawTuition = formData.tuitionFee === '' || formData.tuitionFee === null ? null : parseFloat(formData.tuitionFee);
+    const rawBook = formData.bookFee === '' ? 0 : parseFloat(formData.bookFee);
+    const rawReg = formData.registrationFee === '' ? 0 : parseFloat(formData.registrationFee);
+    const rawOther = formData.otherFee === '' ? 0 : parseFloat(formData.otherFee);
+    if (
+      (rawTuition !== null && (isNaN(rawTuition) || rawTuition < 0)) ||
+      isNaN(rawBook) || rawBook < 0 ||
+      isNaN(rawReg) || rawReg < 0 ||
+      isNaN(rawOther) || rawOther < 0
+    ) {
+      addToast({
+        type: 'error',
+        title: 'Invalid Pricing',
+        message: 'Class tuition and fee amounts cannot be negative.'
+      });
+      return;
+    }
+
     onSave({
       ...formData,
+      tuitionFee: rawTuition,
+      bookFee: rawBook,
+      registrationFee: rawReg,
+      otherFee: rawOther,
       days: cleanDays,
       gradeLevel: cls?.gradeLevel || formData.gradeLevel || 'General',
       time: formattedTime,
@@ -429,8 +477,33 @@ export const ClassModal = ({
           </p>
         </div>
 
-        {/* 5. Class Days, Start Time & End Time */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        {/* 5. Study Session, Class Days, Start Time & End Time */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label className="block font-semibold text-slate-700 dark:text-[#CBD5E1] mb-1">
+              {t('classes.study_session', 'Study Session (វេនសិក្សា)')}
+            </label>
+            <select
+              value={classifySessionByStartTime(formData.startTime)}
+              onChange={(e) => {
+                const chosen = STUDY_SESSION_OPTIONS.find((s) => s.key === e.target.value);
+                if (!chosen) return;
+                setFormData({
+                  ...formData,
+                  startTime: timeTo12H(chosen.defaultStart24),
+                  endTime: timeTo12H(chosen.defaultEnd24)
+                });
+              }}
+              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-[#29364D] bg-white dark:bg-[#1E293B] text-slate-800 dark:text-[#F8FAFC] focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all text-xs font-medium"
+            >
+              {STUDY_SESSION_OPTIONS.map((opt) => (
+                <option key={opt.key} value={opt.key}>
+                  {opt.labelEn} ({opt.labelKh})
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div>
             <label className="block font-semibold text-slate-700 dark:text-[#CBD5E1] mb-1">
               {t('classes.class_days')}
@@ -521,6 +594,130 @@ export const ClassModal = ({
               <option value="Completed">{t('common.completed')}</option>
             </select>
           </div>
+        </div>
+
+        {/* 6b. Class Tuition & Fees (ថ្លៃសិក្សា និងកម្រៃផ្សេងៗ) */}
+        <div className="p-3.5 rounded-xl bg-slate-50/90 dark:bg-[#0E1729] border border-indigo-200/70 dark:border-indigo-900/50 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="font-bold text-slate-800 dark:text-[#F8FAFC] flex items-center gap-1.5 text-xs">
+              <DollarSign size={14} className="text-emerald-600 dark:text-emerald-400" />
+              <span>Class Tuition &amp; Fees (ថ្លៃសិក្សា និងកម្រៃផ្សេងៗ)</span>
+            </h4>
+            <span className="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+              {formData.tuitionFee === ''
+                ? 'Not Configured'
+                : `Default Total: ${formData.feeCurrency === 'KHR' ? '៛' : '$'}${(
+                    (parseFloat(formData.tuitionFee) || 0) +
+                    (parseFloat(formData.bookFee) || 0) +
+                    (parseFloat(formData.registrationFee) || 0) +
+                    (parseFloat(formData.otherFee) || 0)
+                  ).toFixed(2)}`}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div>
+              <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                Tuition Fee (ថ្លៃសិក្សា)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="Not set"
+                value={formData.tuitionFee}
+                onChange={(e) => setFormData({ ...formData, tuitionFee: e.target.value })}
+                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#29364D] bg-white dark:bg-[#1E293B] font-mono text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                Book Fee (ថ្លៃសៀវភៅ)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={formData.bookFee}
+                onChange={(e) => setFormData({ ...formData, bookFee: e.target.value })}
+                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#29364D] bg-white dark:bg-[#1E293B] font-mono text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                Registration (ថ្លៃចុះឈ្មោះ)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={formData.registrationFee}
+                onChange={(e) => setFormData({ ...formData, registrationFee: e.target.value })}
+                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#29364D] bg-white dark:bg-[#1E293B] font-mono text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                Other Fees (ផ្សេងៗ)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={formData.otherFee}
+                onChange={(e) => setFormData({ ...formData, otherFee: e.target.value })}
+                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#29364D] bg-white dark:bg-[#1E293B] font-mono text-xs"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Currency</label>
+              <select
+                value={formData.feeCurrency}
+                onChange={(e) => setFormData({ ...formData, feeCurrency: e.target.value })}
+                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#29364D] bg-white dark:bg-[#1E293B] text-xs"
+              >
+                <option value="USD">USD ($)</option>
+                <option value="KHR">KHR (៛)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Fee Period</label>
+              <select
+                value={formData.feePeriod}
+                onChange={(e) => setFormData({ ...formData, feePeriod: e.target.value })}
+                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#29364D] bg-white dark:bg-[#1E293B] text-xs"
+              >
+                <option value="Monthly">Monthly</option>
+                <option value="Per Term">Per Term</option>
+                <option value="Per Course">Per Course</option>
+                <option value="One-Time">One-Time</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Due Date / Payment Rule</label>
+              <input
+                type="text"
+                placeholder="e.g. Due within 7 days of enrollment"
+                value={formData.paymentDueRule}
+                onChange={(e) => setFormData({ ...formData, paymentDueRule: e.target.value })}
+                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#29364D] bg-white dark:bg-[#1E293B] text-xs"
+              />
+            </div>
+          </div>
+
+          {isEditing && (
+            <p className="text-[10px] text-slate-500 dark:text-slate-400">
+              Policy: Updating class default pricing applies to future enrollments only and never rewrites already-enrolled students&apos; agreed charges.
+            </p>
+          )}
         </div>
 
         {/* 7. Description / Remarks */}

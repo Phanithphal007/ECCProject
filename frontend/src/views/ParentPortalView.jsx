@@ -29,6 +29,7 @@ import { useApp } from '../context/useApp';
 import { EccEvaluationReport } from '../components/evaluation/EccEvaluationReport';
 import { getOfficialStudentId } from '../utils/studentId';
 import { formatSchedule, formatScheduleDays, formatScheduleTime } from '../utils/formatters';
+import { EvaluationService } from '../services/api';
 
 export const ParentPortalView = () => {
   const { t, i18n } = useTranslation();
@@ -51,10 +52,14 @@ export const ParentPortalView = () => {
 
   // Filter linked children strictly for this parent
   const linkedChildren = useMemo(() => {
+    if (currentUser?.linkedChildrenIds && Array.isArray(currentUser.linkedChildrenIds) && currentUser.linkedChildrenIds.length > 0) {
+      const matching = students.filter((s) => currentUser.linkedChildrenIds.includes(s.id) || currentUser.linkedChildrenIds.includes(s.studentId));
+      if (matching.length > 0) return matching;
+    }
     return students.filter(
       (s) => s.id === 'STU-1020' || s.id === 'STU-1021' || s.guardianName?.includes('Kalyan') || s.guardianName?.includes('Sok')
     );
-  }, [students]);
+  }, [currentUser, students]);
 
   // Active selected child
   const activeChild = useMemo(() => {
@@ -64,6 +69,9 @@ export const ParentPortalView = () => {
   // Child's enrolled classes
   const childClasses = useMemo(() => {
     if (!activeChild) return [];
+    if (activeChild.classes && Array.isArray(activeChild.classes) && activeChild.classes.length > 0) {
+      return activeChild.classes;
+    }
     return classes.filter(
       (c) => c.enrolledStudentIds?.includes(activeChild.id) || c.id === 'CLS-G1-ALP' || c.name === activeChild.className
     );
@@ -72,6 +80,9 @@ export const ParentPortalView = () => {
   // Child's attendance history
   const childAttendance = useMemo(() => {
     if (!activeChild) return [];
+    if (activeChild.attendance && Array.isArray(activeChild.attendance) && activeChild.attendance.length > 0) {
+      return activeChild.attendance;
+    }
     const records = attendanceRecords.filter((r) => r.studentId === activeChild.id);
     if (records.length > 0) return records;
     // Fallback recent attendance log if empty
@@ -95,14 +106,20 @@ export const ParentPortalView = () => {
   // Child's homework
   const childHomework = useMemo(() => {
     if (!activeChild) return [];
-    const hw = portalHomework.filter((h) => h.studentId === activeChild.id);
+    if (activeChild.homework && Array.isArray(activeChild.homework) && activeChild.homework.length > 0) {
+      return activeChild.homework;
+    }
+    const hw = portalHomework.filter((h) => h.studentId === activeChild.id || !h.studentId);
     return hw.length > 0 ? hw : portalHomework;
   }, [activeChild, portalHomework]);
 
   // Child's invoices & fees
   const childInvoices = useMemo(() => {
     if (!activeChild) return [];
-    const inv = invoices.filter((i) => i.studentId === activeChild.id || i.studentName === activeChild.name);
+    if (activeChild.invoices && Array.isArray(activeChild.invoices) && activeChild.invoices.length > 0) {
+      return activeChild.invoices;
+    }
+    const inv = invoices.filter((i) => i.studentId === activeChild.id || i.student_id === activeChild.id || i.studentName === activeChild.name);
     if (inv.length > 0) return inv;
     return [
       {
@@ -140,14 +157,14 @@ export const ParentPortalView = () => {
   };
 
   const handleDownloadPdf = () => {
+    const targetId = activeChild?.id || 'STU-1020';
     addToast({
       type: 'info',
       title: 'Preparing PDF Export',
       message: `Generating official ECC evaluation report for ${activeChild?.name}...`
     });
-    setTimeout(() => {
-      window.print();
-    }, 600);
+    const url = `${EvaluationService.getEvaluationHtmlUrl(encodeURIComponent(targetId))}&download=1`;
+    window.open(url, '_blank');
   };
 
   // Determine current active subview from activeTab or local tab
@@ -839,10 +856,14 @@ export const ParentPortalView = () => {
             <div ref={printRef} className="w-full max-w-[850px] shadow-lg rounded-xl overflow-hidden bg-white">
               <EccEvaluationReport
                 student={activeChild}
-                academicYear="២០២៦- ២០២៧"
-                courseLevel={activeChild.gradeKhmer || "សន្ទនាសម្រាប់បឋមទូទៅ"}
-                termName="វគ្គទី ៤ បញ្ចប់វគ្គសិក្សា"
-                reportDate="07/09/2026"
+                academicYear={activeChild.scores?.[0]?.academicYear || "២០២៦- ២០២៧"}
+                courseLevel={activeChild.scores?.[0]?.course || activeChild.gradeKhmer || "សន្ទនាសម្រាប់បឋមទូទៅ"}
+                termName={activeChild.scores?.[0]?.periodNameKhmer || "វគ្គទី ៤ ប្រឡងឆមាស ២០២៦"}
+                reportDate={activeChild.scores?.[0]?.dateRecorded || "07/09/2026"}
+                evaluationData={activeChild.scores?.[0]?.criteria}
+                teacherComments={activeChild.scores?.[0]?.teacherRemarksKhmer}
+                foreignTeacherComments={activeChild.scores?.[0]?.teacherRemarks}
+                localTeacherName={activeChild.scores?.[0]?.teacher || "Teacher Sophea Heng"}
                 mode="screen"
               />
             </div>

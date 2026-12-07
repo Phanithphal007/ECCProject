@@ -1,17 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  CheckCircle2, 
-  HelpCircle, 
-  ChevronDown, 
-  ChevronUp, 
-  CreditCard, 
-  QrCode, 
-  Building2, 
-  Sparkles, 
-  ArrowRight,
-  ShieldCheck,
-  Tag
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  CreditCard,
+  QrCode,
+  Building2,
+  Tag,
 } from 'lucide-react';
 import { courseService } from '../../services/courseService';
 
@@ -24,9 +20,11 @@ export const PricingPage = () => {
     const fetchCourses = async () => {
       try {
         const data = await courseService.getCourses();
-        setCourses(data);
+        const list = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
+        setCourses(list);
       } catch (err) {
         console.error('Failed to load courses for pricing', err);
+        setCourses([]);
       } finally {
         setLoading(false);
       }
@@ -40,24 +38,20 @@ export const PricingPage = () => {
 
   const faqs = [
     {
-      q: "Are there any hidden registration or enrollment fees?",
-      a: "No hidden fees. A one-time registration fee of $15 applies to brand-new students, which includes their ECC school ID card, student notebook, and campus orientation."
+      q: "How do I confirm tuition and enrollment fees for a specific program?",
+      a: "Published monthly tuition rates are listed for each course above. Submit an enrollment inquiry to confirm current registration details, class schedules, and available seats with our academic office."
     },
     {
-      q: "Do you offer sibling discounts?",
-      a: "Yes! Families enrolling two or more siblings receive a 10% discount on the tuition of the second and subsequent children."
+      q: "How are student scores and attendance shared with parents?",
+      a: "Parents and students can view attendance logs, homework assignments, and five-category score evaluations directly through ECC EduManage portals."
     },
     {
-      q: "What payment methods are supported?",
-      a: "We accept Bakong KHQR (ABA Bank, ACLEDA Bank, Wing, Prince Bank, and all member banks), direct bank transfer, and cash at our campus accounting office."
+      q: "What payment and invoicing options are supported?",
+      a: "Tuition invoices and payment records are tracked transparently in ECC EduManage. Contact our office when enrolling to confirm the active payment methods for your term."
     },
     {
-      q: "Can tuition be paid on a quarterly or term basis?",
-      a: "Yes. Parents who pay for a full 3-month or 6-month term upfront receive an additional 5% to 8% term discount."
-    },
-    {
-      q: "What happens if my child misses a class?",
-      a: "All homework, class activities, and teacher lecture slides are published to your Parent Portal. Makeup support sessions are held on Saturday mornings upon request."
+      q: "How is a student placed into the right English level?",
+      a: "After you submit an online enrollment inquiry, our academic team reviews the learner's background and arranges appropriate level placement before classes begin."
     }
   ];
 
@@ -81,12 +75,12 @@ export const PricingPage = () => {
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-80 bg-slate-200 dark:bg-slate-800 rounded-3xl animate-pulse" />
+              <div key={i} className="h-80 bg-slate-200/70 dark:bg-slate-800/70 rounded-3xl" />
             ))}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {courses.map((course) => (
+            {(Array.isArray(courses) ? courses : []).map((course) => (
               <div 
                 key={course.id}
                 className={`p-6 sm:p-8 rounded-3xl flex flex-col justify-between border transition-all duration-300 ${
@@ -196,8 +190,8 @@ export const PricingPage = () => {
               <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 mx-auto flex items-center justify-center">
                 <Building2 size={24} />
               </div>
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white">Campus Cash Desk</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Pay cash or check at our Phnom Penh campus front desk, open Monday to Saturday.</p>
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white">In-Person Office Desk</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Confirm tuition payments and receive official receipts directly from the ECC office.</p>
             </div>
           </div>
         </div>

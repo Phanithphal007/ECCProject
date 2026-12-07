@@ -1,80 +1,79 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Plus, Calendar, Users, Award, ArrowRight } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { Modal } from '../components/ui/Modal';
 import { useApp } from '../context/useApp';
+import { scoreService } from '../services/scoreService';
 
 export const AssessmentsView = () => {
   const { t } = useTranslation();
-  const { addToast } = useApp();
-  const [assessments, setAssessments] = useState([
-    {
-      id: "ASM-01",
-      title: "Grade 4 Mid-Term Phonics & Reading Test",
-      grade: "Grade 4",
-      date: "Oct 28, 2026",
-      avgScore: "88.4 / 100",
-      testedStudents: 24,
-      status: "Completed"
-    },
-    {
-      id: "ASM-02",
-      title: "Grade 8 Oral Speaking & Dialogue Assessment",
-      grade: "Grade 8",
-      date: "Nov 02, 2026",
-      avgScore: "81.2 / 100",
-      testedStudents: 26,
-      status: "Completed"
-    },
-    {
-      id: "ASM-03",
-      title: "Grade 12 National English Mock Examination",
-      grade: "Grade 12",
-      date: "Nov 08, 2026",
-      avgScore: "Pending",
-      testedStudents: 28,
-      status: "Scheduled"
-    },
-    {
-      id: "ASM-04",
-      title: "Grade 2 Oxford Vocabulary & Spelling Quiz",
-      grade: "Grade 2",
-      date: "Nov 12, 2026",
-      avgScore: "Pending",
-      testedStudents: 22,
-      status: "Scheduled"
-    }
-  ]);
-
+  const navigate = useNavigate();
+  const { students = [], addToast } = useApp();
+  const [assessments, setAssessments] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isOpen, setIsOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newGrade, setNewGrade] = useState('Grade 4');
 
-  const handleCreate = (e) => {
+  const loadAssessments = async () => {
+    setIsLoading(true);
+    try {
+      const res = await scoreService.getAssessmentPeriods();
+      const list = Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
+      setAssessments(list);
+    } catch (err) {
+      console.warn('Could not load assessment periods from MySQL:', err);
+      setAssessments([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAssessments();
+  }, []);
+
+  const handleCreate = async (e) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
 
-    const item = {
-      id: `ASM-${Date.now().toString().slice(-2)}`,
-      title: newTitle,
-      grade: newGrade,
-      date: "Upcoming",
-      avgScore: "Pending",
-      testedStudents: 24,
-      status: "Scheduled"
-    };
-
-    setAssessments([item, ...assessments]);
-    setIsOpen(false);
-    setNewTitle('');
-    addToast({
-      type: 'success',
-      title: t('assessments.toast_created_title'),
-      message: `${item.title} ${t('assessments.toast_created_msg')}`
-    });
+    try {
+      const res = await scoreService.createAssessmentPeriod({
+        name: newTitle.trim(),
+        nameKhmer: newTitle.trim(),
+        academicYear: '2026-2027',
+        grade: newGrade,
+        isCurrent: assessments.length === 0
+      });
+      if (res && res.success === false) {
+        throw new Error(res.error || 'Could not create assessment period.');
+      }
+      const created = res?.data || {
+        id: `ASM-${Date.now().toString().slice(-4)}`,
+        name: newTitle.trim(),
+        academicYear: '2026-2027',
+        isCurrent: assessments.length === 0,
+        status: 'Scheduled'
+      };
+      setAssessments((prev) => [created, ...prev]);
+      setIsOpen(false);
+      setNewTitle('');
+      addToast({
+        type: 'success',
+        title: t('assessments.toast_created_title', 'Assessment Created'),
+        message: `${created.name} ${t('assessments.toast_created_msg', 'has been registered.')}`
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Creation Failed',
+        message: err?.response?.data?.error || err?.message || 'Failed to save assessment period.'
+      });
+    }
   };
 
   return (
@@ -97,55 +96,69 @@ export const AssessmentsView = () => {
         </button>
       </PageHeader>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {assessments.map((asm) => (
-          <div
-            key={asm.id}
-            className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#111C32] border border-slate-200/90 dark:border-[#29364D] shadow-xs flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-start justify-between gap-3 mb-2">
-                <div className="min-w-0 pr-2">
-                  <span className="font-semibold text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded border border-indigo-100 dark:border-indigo-800">
-                    {asm.grade}
-                  </span>
-                  <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-[#F8FAFC] mt-2 leading-snug">
-                    {asm.title}
-                  </h3>
+      {assessments.length === 0 ? (
+        <div className="p-8 text-center rounded-2xl border border-dashed border-slate-200 dark:border-[#29364D] bg-white dark:bg-[#111C32]">
+          <Award size={32} className="mx-auto text-slate-400 mb-2" />
+          <h4 className="font-bold text-slate-800 dark:text-white text-sm">No Assessment Periods Found</h4>
+          <p className="text-xs text-slate-500 mt-1">There are currently no active evaluation terms or test periods recorded in the database.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {assessments.map((asm) => (
+            <div
+              key={asm.id}
+              className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#111C32] border border-slate-200/90 dark:border-[#29364D] shadow-xs flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-3 mb-2">
+                  <div className="min-w-0 pr-2">
+                    <span className="font-semibold text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded border border-indigo-100 dark:border-indigo-800">
+                      {asm.academicYear || asm.grade || 'Academic Term'}
+                    </span>
+                    <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-[#F8FAFC] mt-2 leading-snug">
+                      {asm.name || asm.title}
+                    </h3>
+                    {asm.nameKhmer && (
+                      <p className="text-xs text-slate-500 font-khmer mt-0.5">{asm.nameKhmer}</p>
+                    )}
+                  </div>
+                  <StatusBadge status={asm.isCurrent ? 'Active' : (asm.status || 'Scheduled')} size="sm" />
                 </div>
-                <StatusBadge status={asm.status} size="sm" />
+
+                <div className="py-2 text-xs text-slate-500 dark:text-[#94A3B8] space-y-1">
+                  <p className="flex items-center gap-1.5">
+                    <Calendar size={13} className="text-slate-400" />
+                    <span>{t('common.date', 'Term Period')}: {asm.date || asm.academicYear || 'Current Term'}</span>
+                  </p>
+                  <p className="flex items-center gap-1.5">
+                    <Users size={13} className="text-slate-400" />
+                    <span>{t('assessments.tested_students', 'Evaluated Candidates')}: {asm.testedStudents ?? 0} / {asm.totalStudents ?? students.length} {t('common.student', 'Students')}</span>
+                  </p>
+                </div>
               </div>
 
-              <div className="py-2 text-xs text-slate-500 dark:text-[#94A3B8] space-y-1">
-                <p className="flex items-center gap-1.5">
-                  <Calendar size={13} className="text-slate-400" />
-                  <span>{t('common.date')}: {asm.date}</span>
-                </p>
-                <p className="flex items-center gap-1.5">
-                  <Users size={13} className="text-slate-400" />
-                  <span>{t('assessments.tested_students')}: {asm.testedStudents} {t('common.student')}</span>
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-[#29364D] flex items-center justify-between text-xs">
-              <span className="text-slate-500 dark:text-[#94A3B8] flex items-center gap-1">
-                <Award size={13} className="text-indigo-600 dark:text-indigo-400" />
-                <span>
-                  {t('assessments.avg_score')}: <strong className="text-slate-800 dark:text-[#F8FAFC]">{asm.avgScore}</strong>
+              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-[#29364D] flex items-center justify-between text-xs">
+                <span className="text-slate-500 dark:text-[#94A3B8] flex items-center gap-1">
+                  <Award size={13} className="text-indigo-600 dark:text-indigo-400" />
+                  <span>
+                    {t('assessments.avg_score', 'Average Score')}: <strong className="text-slate-800 dark:text-[#F8FAFC]">{asm.avgScore !== null && asm.avgScore !== undefined ? `${asm.avgScore}%` : 'Pending'}</strong>
+                  </span>
                 </span>
-              </span>
-              <button
-                onClick={() => addToast({ type: 'info', title: t('assessments.title'), message: `Opening gradebook entry for ${asm.title}` })}
-                className="min-h-[44px] px-3 py-1.5 text-indigo-600 dark:text-indigo-400 font-semibold hover:underline flex items-center gap-1 cursor-pointer"
-              >
-                <span>{t('common.edit')}</span>
-                <ArrowRight size={13} />
-              </button>
+                <button
+                  onClick={() => {
+                    const firstStudentId = students[0]?.id || 'STU-1020';
+                    navigate(`/admin/students/${firstStudentId}/scores?periodId=${asm.id}`);
+                  }}
+                  className="min-h-[44px] px-3 py-1.5 text-indigo-600 dark:text-indigo-400 font-semibold hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <span>Gradebook</span>
+                  <ArrowRight size={13} />
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       <Modal
         isOpen={isOpen}

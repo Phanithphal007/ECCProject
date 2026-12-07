@@ -10,7 +10,8 @@ export const ResetPasswordPage = () => {
   const navigate = useNavigate();
   const { addToast } = useApp();
 
-  const email = searchParams.get('email') || 'parent@gmail.com';
+  const email = searchParams.get('email') || '';
+  const resetToken = searchParams.get('token') || '';
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -22,9 +23,15 @@ export const ResetPasswordPage = () => {
       return;
     }
 
+    if (!resetToken) {
+      addToast({ type: 'error', title: 'Verification Required', message: 'Valid reset token not found. Please restart the password reset process.' });
+      navigate('/forgot-password');
+      return;
+    }
+
     setIsLoading(true);
     try {
-      const res = await authService.resetPassword(email, newPassword);
+      const res = await authService.resetPassword(email, newPassword, resetToken);
       addToast({
         type: 'success',
         title: 'Password Updated',

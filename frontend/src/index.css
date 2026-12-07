@@ -272,12 +272,14 @@ button, a, input, select, textarea {
 @media print {
   @page {
     size: A4 portrait;
-    margin: 6mm 8mm;
+    margin: 0;
   }
   body {
     background: #ffffff !important;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+    margin: 0 !important;
+    padding: 0 !important;
   }
   .no-print {
     display: none !important;
@@ -286,14 +288,20 @@ button, a, input, select, textarea {
     display: block !important;
   }
   .ecc-report-page,
-  .ecc-report-document {
-    page-break-after: always;
+  .ecc-report-document,
+  .ecc-official-pdf-document {
+    page-break-after: auto;
     box-shadow: none !important;
     border: none !important;
-    margin: 0 !important;
-    padding: 10mm 15mm 12mm 15mm !important;
-    width: 210mm !important;
+    margin: 0 auto !important;
+    padding: 10mm 15mm 10mm 15mm !important;
+    width: 100% !important;
     max-width: 210mm !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+  .ecc-bulk-report-page {
+    page-break-after: always;
   }
   /* In print, Khmer renders matching the website preview */
   .ecc-report-document .font-report-khmer,

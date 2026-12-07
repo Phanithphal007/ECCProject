@@ -10,6 +10,10 @@ export const ForgotPasswordPage = () => {
   const { addToast } = useApp();
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const isDev = Boolean(
+    import.meta.env.DEV && 
+    (import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true' || import.meta.env.VITE_DEMO_LOGIN_ENABLED === 'true')
+  );
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -52,9 +56,11 @@ export const ForgotPasswordPage = () => {
               className="w-full min-h-[44px] pl-10 pr-3.5 py-2 rounded-xl border border-slate-300 dark:border-[#29364D] bg-slate-50/60 dark:bg-[#1E293B] text-slate-900 dark:text-white placeholder:text-slate-400 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">
-            Demo code will be <strong className="text-indigo-600">123456</strong>
-          </p>
+          {isDev && (
+            <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-1.5 flex items-center gap-1 font-medium">
+              <span>(Dev Testing OTP: <strong>123456</strong>)</span>
+            </p>
+          )}
         </div>
 
         <button

@@ -13,19 +13,24 @@ export const VerifyOtpPage = () => {
   const email = searchParams.get('email') || 'parent@gmail.com';
   const [otp, setOtp] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const isDev = Boolean(
+    import.meta.env.DEV && 
+    (import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true' || import.meta.env.VITE_DEMO_LOGIN_ENABLED === 'true')
+  );
 
   const handleVerify = async (e) => {
     e.preventDefault();
     setIsLoading(true);
 
     try {
-      await authService.verifyOtp(email, otp);
+      const res = await authService.verifyOtp(email, otp);
+      const token = res?.resetToken || res?.data?.resetToken || '';
       addToast({
         type: 'success',
         title: 'OTP Verified',
         message: 'Code confirmed. Please set your new password.'
       });
-      navigate(`/reset-password?email=${encodeURIComponent(email)}`);
+      navigate(`/reset-password?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`);
     } catch (err) {
       addToast({ type: 'error', title: 'Invalid Code', message: err.message });
     } finally {
@@ -55,9 +60,11 @@ export const VerifyOtpPage = () => {
               className="w-full min-h-[44px] pl-10 pr-3.5 py-2 rounded-xl border border-slate-300 dark:border-[#29364D] bg-slate-50/60 dark:bg-[#1E293B] text-slate-900 dark:text-white text-center font-mono tracking-widest text-base font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
-          <p className="text-[11px] text-slate-400 mt-1.5 text-center">
-            For demonstration testing, enter <strong className="text-indigo-600">123456</strong>
-          </p>
+          {isDev && (
+            <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-1.5 text-center font-medium">
+              (For demonstration testing, enter <strong>123456</strong>)
+            </p>
+          )}
         </div>
 
         <button
